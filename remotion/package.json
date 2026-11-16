@@ -1,0 +1,26 @@
+{
+  "name": "sabeel-remotion-studio",
+  "version": "1.0.0",
+  "description": "Sabeel Modular Remotion Motion Studio",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "build": "remotion bundle src/index.ts",
+    "render": "remotion render src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "sfx": "node scripts/generate-sfx.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.543",
+    "@remotion/transitions": "^4.0.543",
+    "lucide-react": "^1.72.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "typescript": "^7.0.2"
+  }
+}
