@@ -327,6 +327,7 @@ export const BRAND_THEME = {
       switchClick: staticFile('sfx/studio/switch-click.wav'),
       pop: staticFile('sfx/studio/pop.wav'),
       waterDrop: staticFile('sfx/studio/water-drop.wav'),
+      /** @deprecated FORBIDDEN in Sabeel v10.0 (`GEMINI.md`). Retained solely for archived pre-v8 compositions. Use `logoSilkBloom`. */
       ding: staticFile('sfx/studio/ding.wav'),
       glassChime: staticFile('sfx/studio/glass-chime.wav'),
       phoneNotify: staticFile('sfx/studio/phone-notify.wav'),

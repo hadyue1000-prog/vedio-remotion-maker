@@ -51,6 +51,10 @@ const entrySource = `
     offsetV3Joints,
     resolveAniconicHeadOrientation,
   } from './src/shared/SculptedSilhouetteRig.tsx';
+  export {
+    computeSfxEnvelope,
+    createRmsLookup,
+  } from './src/shared/AudioEngine.tsx';
 `;
 
 await esbuild.build({
@@ -68,6 +72,7 @@ await esbuild.build({
 });
 
 const mod = await import(pathToFileURL(bundlePath).href);
+const audioPrep = await import('./prepare-v4-audio.mjs');
 
 process.on('exit', () => {
   try {
@@ -335,4 +340,82 @@ test('v10 rig exposes all 58 poses, single-pass offsetV3Joints matches full comp
   assert.equal(backGlance.isBack, true);
   assert.equal(backGlance.turnDir, 1);
   assert.ok(Math.abs(backGlance.turnMag - 0.7) < 1e-6);
+});
+
+test('AudioEngine createRmsLookup interpolates smoothly and computeSfxEnvelope fades both edges click-free', () => {
+  const rms = mod.createRmsLookup({ fps: 30, values: [0, 0.5, 1.0, 0.2] });
+  assert.equal(rms(-1), 0);
+  assert.ok(Math.abs(rms(1 / 60) - 0.25) < 1e-6, 'Should interpolate midpoint between frame 0 and 1');
+  assert.ok(Math.abs(rms(2 / 30) - 1.0) < 1e-6);
+  assert.ok(Math.abs(rms(99) - 0.2) < 1e-6);
+
+  const dur = 30;
+  assert.ok(mod.computeSfxEnvelope(0, dur, 4, 6) < 0.15, 'Start edge must fade in softly');
+  assert.equal(mod.computeSfxEnvelope(15, dur, 4, 6), 1);
+  assert.ok(mod.computeSfxEnvelope(29, dur, 4, 6) < 0.1, 'End edge must fade out softly');
+  assert.equal(mod.computeSfxEnvelope(-1, dur, 4, 6), 0);
+  assert.equal(mod.computeSfxEnvelope(30, dur, 4, 6), 0);
+});
+
+test('prepare-v4-audio handles negative MP3 silence_start, odd-padded RIFF chunks, click-free drops & mono-safe sub-bass', () => {
+  // 1. Negative / epsilon MP3 encoder delay
+  const negStderr = '[silencedetect @ 0x1] silence_start: -0.00052\n[silencedetect @ 0x1] silence_end: 0.430 | silence_duration: 0.43';
+  assert.equal(audioPrep.detectLeadingSilenceOffset(negStderr), 0.4);
+  const midStderr = '[silencedetect @ 0x1] silence_start: 4.200\n[silencedetect @ 0x1] silence_end: 4.900';
+  assert.equal(audioPrep.detectLeadingSilenceOffset(midStderr), 0);
+
+  // 2. Hardened RIFF parser with preceding odd-length JUNK chunk (5 bytes + 1 pad byte)
+  const junkLen = 5;
+  const junkPadded = 6;
+  const pcmBytes = 8; // 2 stereo samples
+  const wav = Buffer.alloc(12 + (8 + junkPadded) + (8 + 16) + (8 + pcmBytes));
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVE', 8);
+  let p = 12;
+  wav.write('JUNK', p);
+  wav.writeUInt32LE(junkLen, p + 4);
+  p += 8 + junkPadded;
+  wav.write('fmt ', p);
+  wav.writeUInt32LE(16, p + 4);
+  wav.writeUInt16LE(1, p + 8); // PCM
+  wav.writeUInt16LE(2, p + 10); // stereo
+  wav.writeUInt32LE(48000, p + 12);
+  wav.writeUInt16LE(16, p + 22);
+  p += 8 + 16;
+  wav.write('data', p);
+  wav.writeUInt32LE(pcmBytes, p + 4);
+  const parsed = audioPrep.parseWavPcm16(wav);
+  assert.equal(parsed.sampleRate, 48000);
+  assert.equal(parsed.channels, 2);
+  assert.equal(parsed.totalSamples, 2);
+
+  // 3. Click-free raised-cosine silence drop envelope (no single-sample step jump!)
+  const sr = 48000;
+  let maxDelta = 0;
+  let prev = audioPrep.computeDropEnvelope(1.5, [2.0]);
+  for (let i = 1; i <= sr * 2; i++) {
+    const t = 1.5 + i / sr;
+    const cur = audioPrep.computeDropEnvelope(t, [2.0]);
+    maxDelta = Math.max(maxDelta, Math.abs(cur - prev));
+    prev = cur;
+  }
+  assert.ok(maxDelta < 0.002, `Expected smooth click-free ramp (<0.002/sample), got ${maxDelta}`);
+  assert.ok(Math.abs(audioPrep.computeDropEnvelope(1.88, [2.0]) - 0.08) < 1e-4);
+  assert.ok(Math.abs(audioPrep.computeDropEnvelope(2.2, [2.0]) - 1.18) < 1e-4);
+
+  // 4. Positive L/R stereo correlation (mono-safe sub-bass, no cancellation!) + distinct per-slug seeds
+  assert.notEqual(audioPrep.hashSlugSeed('sabeel-film-a'), audioPrep.hashSlugSeed('sabeel-film-b'));
+  const bed = audioPrep.synthesizeHalalBed({ durationSec: 1.5, dropTimes: [0.8], mood: 'awe', seed: 4242, tailSec: 0.2 });
+  const bedMeta = audioPrep.parseWavPcm16(bed);
+  let dot = 0, normL = 0, normR = 0;
+  for (let i = 0; i < bedMeta.totalSamples; i++) {
+    const l = bed.readInt16LE(bedMeta.dataStart + i * 4) / 32768;
+    const r = bed.readInt16LE(bedMeta.dataStart + i * 4 + 2) / 32768;
+    dot += l * r;
+    normL += l * l;
+    normR += r * r;
+  }
+  const corr = dot / Math.sqrt(normL * normR);
+  assert.ok(corr > 0.72, `Expected strong positive mono-safe correlation (>0.72), got ${corr.toFixed(3)}`);
 });

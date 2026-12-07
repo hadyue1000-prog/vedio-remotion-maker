@@ -217,5 +217,17 @@ export type {
   NotificationSwarmProps,
   ModernSeatingFurnitureProps,
 } from './ContemporaryLifeProps';
+export {
+  DuckedAtmosphereBed,
+  FadedSfxTrack,
+  computeSfxEnvelope,
+  createRmsLookup,
+} from './AudioEngine';
+export type {
+  AudioEnvelopeData,
+  DuckedAtmosphereBedProps,
+  FadedSfxTrackProps,
+  StudioSfxCue,
+} from './AudioEngine';
 export { SnappyStingOutro } from './SnappyStingOutro';
 export type { SnappyStingOutroProps } from './SnappyStingOutro';
