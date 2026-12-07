@@ -1,11 +1,12 @@
 import { staticFile } from 'remotion';
 
 /**
- * Sabeel Studio v8.0 — Canonical 30fps Minimalist Cinematic Shorts Defaults
+ * Sabeel Studio v10.0 — Canonical 30fps Pure Visual Expressive Cinema Defaults
+ * (100% Zero On-Screen Text · 100% Faceless / Aniconic · Native SVG 2.5D Engine)
  */
 export const STUDIO_DEFAULTS = {
-  version: '8.0',
-  codename: 'Minimalist Cinematic Storytelling',
+  version: '10.0',
+  codename: 'Pure Visual Expressive Cinema',
   fps: 30,
   width: 1080,
   height: 1920,

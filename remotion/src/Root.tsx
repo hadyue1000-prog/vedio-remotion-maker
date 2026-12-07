@@ -34,6 +34,7 @@ import { SabeelHukmAlmusiqaMain } from './projects/sabeel-hukm-almusiqa/Main';
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* Archived Experiment (Hybrid Veo test — NOT part of canonical v10.0 Pure Visual SVG pipeline) */}
       <Composition
         id={SABEEL_HUKM_CONFIG.slug}
         component={SabeelHukmAlmusiqaMain}

@@ -1,7 +1,7 @@
 {
   "name": "sabeel-remotion-studio",
-  "version": "7.0.0",
-  "description": "Sabeel v7.0 Artisan Living Cinema Motion Studio (30fps Native)",
+  "version": "10.0.0",
+  "description": "Sabeel v10.0 Pure Visual Expressive Cinema Studio (30fps Native — Zero Text, Faceless)",
   "main": "src/index.ts",
   "scripts": {
     "dev": "remotion studio src/index.ts",
