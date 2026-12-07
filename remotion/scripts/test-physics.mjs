@@ -45,7 +45,12 @@ const entrySource = `
     computeWalkLocomotion,
   } from './src/shared/MotionPhysics.ts';
   export { computeMaskRevealMetrics } from './src/shared/StudioTransitions.tsx';
-  export { V3_POSES } from './src/shared/SculptedSilhouetteRig.tsx';
+  export {
+    V3_POSES,
+    computeV3Joints,
+    offsetV3Joints,
+    resolveAniconicHeadOrientation,
+  } from './src/shared/SculptedSilhouetteRig.tsx';
 `;
 
 await esbuild.build({
@@ -291,4 +296,43 @@ test('v10 faceless micro-acting helpers produce smooth bounded offsets and retur
 
   const kneelEnd = mod.buildKneelToStandingPose(1);
   assert.equal(kneelEnd.torsoLean, mod.V3_POSES.idle.torsoLean);
+});
+
+test('v10 rig exposes all 58 poses, single-pass offsetV3Joints matches full compute, and head orientation resolves front/back/side cleanly', () => {
+  assert.equal(Object.keys(mod.V3_POSES).length, 58);
+  assert.ok(mod.V3_POSES.weepingHandsCover && mod.V3_POSES.whisperLeanIn && mod.V3_POSES.handsBehindBackWalk);
+
+  const direct = mod.computeV3Joints(mod.V3_POSES.dialogueExplain, 420, 1280, 2.0, -1);
+  const shifted = mod.offsetV3Joints(
+    mod.computeV3Joints(mod.V3_POSES.dialogueExplain, 420, 0, 2.0, -1),
+    0,
+    1280
+  );
+  assert.ok(Math.abs(direct.head.y - shifted.head.y) < 1e-6);
+  assert.ok(Math.abs(direct.rHand.y - shifted.rHand.y) < 1e-6);
+  assert.ok(Math.abs(direct.lowestY - shifted.lowestY) < 1e-6);
+
+  // Side left vs right
+  const sideR = mod.resolveAniconicHeadOrientation('side', 1, 0);
+  const sideL = mod.resolveAniconicHeadOrientation('side', -1, 0);
+  assert.equal(sideR.isBack, false);
+  assert.equal(sideR.turnDir, 1);
+  assert.equal(sideL.turnDir, -1);
+  assert.ok(sideR.turnMag > 0.9);
+
+  // Front yaw left/center/right
+  const frontC = mod.resolveAniconicHeadOrientation('front', 1, 0);
+  const frontL = mod.resolveAniconicHeadOrientation('front', 1, -0.75);
+  assert.equal(frontC.turnMag, 0);
+  assert.equal(frontL.turnDir, -1);
+  assert.ok(Math.abs(frontL.turnMag - 0.75) < 1e-6);
+
+  // True back view + over-shoulder glance
+  const backStraight = mod.resolveAniconicHeadOrientation('back', 1, 0);
+  const backGlance = mod.resolveAniconicHeadOrientation('back', 1, 0.7);
+  assert.equal(backStraight.isBack, true);
+  assert.equal(backStraight.turnMag, 0);
+  assert.equal(backGlance.isBack, true);
+  assert.equal(backGlance.turnDir, 1);
+  assert.ok(Math.abs(backGlance.turnMag - 0.7) < 1e-6);
 });

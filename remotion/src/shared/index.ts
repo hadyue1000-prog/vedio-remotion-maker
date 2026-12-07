@@ -107,6 +107,9 @@ export type {
   CinemaThemeMode,
 } from './CinemaCameraShell';
 export {
+  ExpressiveHand,
+  SculptedAniconicHead,
+  SculptedFoot,
   SculptedSilhouette,
   SoftGroundShadow,
   V3_POSES,
@@ -114,16 +117,21 @@ export {
   buildV3SprintPose,
   computeV3Joints,
   lerpV3Pose,
+  offsetV3Joints,
+  resolveAniconicHeadOrientation,
   v3Lerp,
 } from './SculptedSilhouetteRig';
 export type {
   CharacterViewAngle,
+  FootContactPoint,
+  SculptedAniconicHeadProps,
   SculptedSilhouetteProps,
   SoftGroundShadowProps,
   V3Pose,
   V3Joints,
   Vec2,
   HandGesture,
+  HeadCueMode,
   HeadwearStyle,
   GarmentMode,
 } from './SculptedSilhouetteRig';
