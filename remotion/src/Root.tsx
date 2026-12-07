@@ -31,9 +31,20 @@ import { SabeelAnnahuYarakMain } from './projects/sabeel-annahu-yarak/Main';
 import { SABEEL_HUKM_CONFIG } from './projects/sabeel-hukm-almusiqa/config';
 import { SabeelHukmAlmusiqaMain } from './projects/sabeel-hukm-almusiqa/Main';
 
+import { SABEEL_ANNAHU_YARAK_V10_CONFIG } from './projects/sabeel-annahu-yarak-v10/config';
+import { SabeelAnnahuYarakV10Main } from './projects/sabeel-annahu-yarak-v10/Main';
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id={SABEEL_ANNAHU_YARAK_V10_CONFIG.slug}
+        component={SabeelAnnahuYarakV10Main}
+        durationInFrames={SABEEL_ANNAHU_YARAK_V10_CONFIG.totalDurationInFrames}
+        fps={SABEEL_ANNAHU_YARAK_V10_CONFIG.fps}
+        width={SABEEL_ANNAHU_YARAK_V10_CONFIG.width}
+        height={SABEEL_ANNAHU_YARAK_V10_CONFIG.height}
+      />
       {/* Archived Experiment (Hybrid Veo test — NOT part of canonical v10.0 Pure Visual SVG pipeline) */}
       <Composition
         id={SABEEL_HUKM_CONFIG.slug}
