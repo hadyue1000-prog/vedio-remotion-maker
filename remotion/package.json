@@ -10,6 +10,7 @@
     "export": "node scripts/export-sabeel.mjs",
     "qa:stills": "node scripts/fast-qa-stills.mjs",
     "typecheck": "tsc --noEmit",
+    "test:physics": "node scripts/test-physics.mjs",
     "audio:prep": "node scripts/prepare-v4-audio.mjs"
   },
   "dependencies": {

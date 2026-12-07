@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   AbsoluteFill,
   Img,
@@ -33,6 +33,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, width, height, fps } = useVideoConfig();
+  const patternId = `sabeel-geom-${theme}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const f60 = (frame / Math.max(1, fps)) * 60;
 
   const safeDuration = Math.max(2, durationInFrames);
@@ -111,7 +112,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
           >
             <defs>
               <pattern
-                id={`sabeel-geom-${theme}`}
+                id={patternId}
                 width="160"
                 height="160"
                 patternUnits="userSpaceOnUse"
@@ -144,7 +145,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
                 />
               </pattern>
             </defs>
-            <rect width={width} height={height} fill={`url(#sabeel-geom-${theme})`} />
+            <rect width={width} height={height} fill={`url(#${patternId})`} />
           </svg>
         </AbsoluteFill>
       )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Easing, interpolate } from 'remotion';
+import { AbsoluteFill, Easing, interpolate, useVideoConfig } from 'remotion';
 import {
   TransitionSeries,
   type TransitionPresentation,
@@ -183,7 +183,7 @@ export const sliceTransition = (props: SliceProps): TransitionPresentation<Slice
   props,
 });
 
-/* 3. MASK REVEAL — Iris / Diamond / Diagonal Wipe with luminous edge trace */
+/* 3. MASK REVEAL — Iris / Diamond / Diagonal Wipe with pixel-exact luminous edge trace */
 export type MaskRevealTransitionProps = {
   shape: 'iris' | 'diamond' | 'diagonalWipe';
   originX?: number;
@@ -191,12 +191,53 @@ export type MaskRevealTransitionProps = {
   ringColor?: string;
 };
 
+/**
+ * Pure geometry helper guaranteeing the SVG glowing border aligns 1:1 with CSS `clip-path` `%` rules:
+ * - CSS `circle(r%)` reference length is `hypot(w, h) / sqrt(2)` (1557.24px on 1080x1920)
+ * - CSS `polygon(x% y%)` resolves X against `width` and Y against `height`
+ */
+export function computeMaskRevealMetrics(
+  width: number,
+  height: number,
+  eased: number,
+  originX = 50,
+  originY = 46
+) {
+  const cx = (originX / 100) * width;
+  const cy = (originY / 100) * height;
+  const irisPct = eased * 135;
+  const cssCircleRef = Math.hypot(width, height) / Math.SQRT2;
+  const irisRadiusPx = Math.max(4, cssCircleRef * (irisPct / 100));
+
+  const diamondPct = eased * 155;
+  const diamondDxPx = width * (diamondPct / 100);
+  const diamondDyPx = height * (diamondPct / 100);
+
+  const wipePct = eased * 145;
+  const wipeTopX = width * (wipePct / 100);
+  const wipeBottomX = width * ((wipePct - 35) / 100);
+
+  return {
+    cx,
+    cy,
+    irisPct,
+    irisRadiusPx,
+    diamondPct,
+    diamondDxPx,
+    diamondDyPx,
+    wipePct,
+    wipeTopX,
+    wipeBottomX,
+  };
+}
+
 const MaskRevealComponent: React.FC<TransitionPresentationComponentProps<MaskRevealTransitionProps>> = ({
   children,
   presentationDirection,
   presentationProgress,
   passedProps,
 }) => {
+  const { width, height } = useVideoConfig();
   if (presentationProgress <= 0.001) {
     return presentationDirection === 'exiting' ? <AbsoluteFill>{children}</AbsoluteFill> : null;
   }
@@ -217,41 +258,50 @@ const MaskRevealComponent: React.FC<TransitionPresentationComponentProps<MaskRev
     );
   }
 
+  const m = computeMaskRevealMetrics(width, height, eased, originX, originY);
+
   let clipPath = 'none';
   if (shape === 'iris') {
-    clipPath = `circle(${(eased * 135).toFixed(2)}% at ${originX}% ${originY}%)`;
+    clipPath = `circle(${m.irisPct.toFixed(2)}% at ${originX}% ${originY}%)`;
   } else if (shape === 'diamond') {
-    const d = eased * 155;
-    clipPath = `polygon(${originX}% ${(originY - d).toFixed(1)}%, ${(originX + d).toFixed(1)}% ${originY}%, ${originX}% ${(originY + d).toFixed(1)}%, ${(originX - d).toFixed(1)}% ${originY}%)`;
+    clipPath = `polygon(${originX}% ${(originY - m.diamondPct).toFixed(2)}%, ${(originX + m.diamondPct).toFixed(2)}% ${originY}%, ${originX}% ${(originY + m.diamondPct).toFixed(2)}%, ${(originX - m.diamondPct).toFixed(2)}% ${originY}%)`;
   } else {
-    const p = eased * 145;
-    clipPath = `polygon(0% 0%, ${p.toFixed(1)}% 0%, ${(p - 35).toFixed(1)}% 100%, 0% 100%)`;
+    clipPath = `polygon(0% 0%, ${m.wipePct.toFixed(2)}% 0%, ${(m.wipePct - 35).toFixed(2)}% 100%, 0% 100%)`;
   }
 
   const ringOpacity = Math.sin(presentationProgress * Math.PI) * 0.9;
-  const cx = (originX / 100) * 1080;
-  const cy = (originY / 100) * 1920;
 
   return (
     <AbsoluteFill style={{ zIndex: 2 }}>
       <AbsoluteFill style={{ clipPath }}>{children}</AbsoluteFill>
       {ringOpacity > 0.04 && (
-        <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: ringOpacity }}>
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: ringOpacity }}
+        >
           {shape === 'iris' && (
-            <circle cx={cx} cy={cy} r={Math.max(4, eased * 1460)} fill="none" stroke={ringColor} strokeWidth="8" />
+            <circle cx={m.cx} cy={m.cy} r={m.irisRadiusPx} fill="none" stroke={ringColor} strokeWidth="6" />
           )}
-          {shape === 'diamond' && (() => {
-            const dx = eased * 1680;
-            const dy = eased * 2100;
-            return (
-              <polygon
-                points={`${cx},${cy - dy} ${cx + dx},${cy} ${cx},${cy + dy} ${cx - dx},${cy}`}
-                fill="none"
-                stroke={ringColor}
-                strokeWidth="8"
-              />
-            );
-          })()}
+          {shape === 'diamond' && (
+            <polygon
+              points={`${m.cx},${m.cy - m.diamondDyPx} ${m.cx + m.diamondDxPx},${m.cy} ${m.cx},${m.cy + m.diamondDyPx} ${m.cx - m.diamondDxPx},${m.cy}`}
+              fill="none"
+              stroke={ringColor}
+              strokeWidth="6"
+            />
+          )}
+          {shape === 'diagonalWipe' && (
+            <line
+              x1={m.wipeTopX}
+              y1={0}
+              x2={m.wipeBottomX}
+              y2={height}
+              stroke={ringColor}
+              strokeWidth="6"
+            />
+          )}
         </svg>
       )}
     </AbsoluteFill>
@@ -343,6 +393,11 @@ const StaggerComponent: React.FC<TransitionPresentationComponentProps<StaggerPro
   );
 };
 
+/**
+ * @deprecated Legacy transition that mounts `{children}` `bars` times (6× DOM/CPU cost).
+ * Prefer v10 single-mount transitions: `dipToEspressoTransition`, `warmLightWashTransition`,
+ * `softPushSlideTransition`, or `irisSilhouetteTransition` (or clean hard cuts!).
+ */
 export const staggerTransition = (props: StaggerProps): TransitionPresentation<StaggerProps> => ({
   component: StaggerComponent,
   props,
@@ -524,7 +579,204 @@ const GlitchTearComponent: React.FC<TransitionPresentationComponentProps<GlitchT
   );
 };
 
+/**
+ * @deprecated Legacy transition that mounts `{children}` 8 times (8× DOM/CPU cost).
+ * Prefer v10 single-mount transitions: `dipToEspressoTransition`, `warmLightWashTransition`,
+ * `softPushSlideTransition`, or `irisSilhouetteTransition`.
+ */
 export const glitchTearTransition = (props: GlitchTearProps): TransitionPresentation<GlitchTearProps> => ({
   component: GlitchTearComponent,
   props,
 });
+
+/* ============================================================================
+ * v10.0 FAST SINGLE-MOUNT CINEMATIC TRANSITIONS (1× children mount, ZERO blur!)
+ * ============================================================================ */
+
+/* 7. DIP TO ESPRESSO — Dignified contemplative breath cut through dark Sabeel espresso */
+export type DipToEspressoProps = {
+  color?: string;
+};
+
+const DipToEspressoComponent: React.FC<TransitionPresentationComponentProps<DipToEspressoProps>> = ({
+  children,
+  presentationDirection,
+  presentationProgress,
+  passedProps,
+}) => {
+  const { color = '#0E0B09' } = passedProps;
+  const isEntering = presentationDirection === 'entering';
+
+  if (presentationProgress <= 0.001) {
+    return !isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+  if (presentationProgress >= 0.999) {
+    return isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+
+  if (!isEntering) {
+    if (presentationProgress >= 0.5) return null;
+    const dip = Easing.in(Easing.quad)(presentationProgress / 0.5);
+    return (
+      <AbsoluteFill style={{ zIndex: 1 }}>
+        {children}
+        <AbsoluteFill style={{ backgroundColor: color, opacity: dip, pointerEvents: 'none' }} />
+      </AbsoluteFill>
+    );
+  }
+
+  if (presentationProgress < 0.5) return null;
+  const reveal = 1 - Easing.out(Easing.quad)((presentationProgress - 0.5) / 0.5);
+  return (
+    <AbsoluteFill style={{ zIndex: 2 }}>
+      {children}
+      <AbsoluteFill style={{ backgroundColor: color, opacity: reveal, pointerEvents: 'none' }} />
+    </AbsoluteFill>
+  );
+};
+
+export const dipToEspressoTransition = (
+  props: DipToEspressoProps = {}
+): TransitionPresentation<DipToEspressoProps> => ({
+  component: DipToEspressoComponent,
+  props,
+});
+
+/* 8. WARM LIGHT WASH — Soft radial dawn/mercy bloom between dark reflection and hope */
+export type WarmLightWashProps = {
+  glowColor?: string;
+  coreColor?: string;
+};
+
+const WarmLightWashComponent: React.FC<TransitionPresentationComponentProps<WarmLightWashProps>> = ({
+  children,
+  presentationDirection,
+  presentationProgress,
+  passedProps,
+}) => {
+  const { glowColor = '#FFE4A6', coreColor = '#FFF8E8' } = passedProps;
+  const isEntering = presentationDirection === 'entering';
+
+  if (presentationProgress <= 0.001) {
+    return !isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+  if (presentationProgress >= 0.999) {
+    return isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+
+  const mix = Easing.inOut(Easing.cubic)(presentationProgress);
+  const bloom = Math.sin(presentationProgress * Math.PI);
+
+  if (!isEntering) {
+    return (
+      <AbsoluteFill style={{ opacity: 1 - mix, zIndex: 1 }}>
+        {children}
+      </AbsoluteFill>
+    );
+  }
+
+  return (
+    <AbsoluteFill style={{ zIndex: 2 }}>
+      <AbsoluteFill style={{ opacity: mix }}>{children}</AbsoluteFill>
+      {bloom > 0.02 && (
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            opacity: bloom * 0.62,
+            background: `radial-gradient(ellipse at 50% 42%, ${coreColor} 0%, ${glowColor} 44%, transparent 88%)`,
+          }}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+export const warmLightWashTransition = (
+  props: WarmLightWashProps = {}
+): TransitionPresentation<WarmLightWashProps> => ({
+  component: WarmLightWashComponent,
+  props,
+});
+
+/* 9. SOFT PUSH SLIDE — Crisp single-mount directional camera slide with subtle hairline edge */
+export type SoftPushSlideProps = {
+  direction: 'left' | 'right' | 'up' | 'down';
+  accentColor?: string;
+};
+
+const SoftPushSlideComponent: React.FC<TransitionPresentationComponentProps<SoftPushSlideProps>> = ({
+  children,
+  presentationDirection,
+  presentationProgress,
+  passedProps,
+}) => {
+  const { width, height } = useVideoConfig();
+  const { direction, accentColor = 'rgba(230, 201, 168, 0.55)' } = passedProps;
+  const isEntering = presentationDirection === 'entering';
+
+  if (presentationProgress <= 0.001) {
+    return !isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+  if (presentationProgress >= 0.999) {
+    return isEntering ? <AbsoluteFill>{children}</AbsoluteFill> : null;
+  }
+
+  const eased = Easing.inOut(Easing.cubic)(presentationProgress);
+  const edgeAlpha = Math.sin(presentationProgress * Math.PI);
+
+  let tx = 0;
+  let ty = 0;
+  if (direction === 'left') tx = isEntering ? (1 - eased) * width : -eased * width;
+  else if (direction === 'right') tx = isEntering ? -(1 - eased) * width : eased * width;
+  else if (direction === 'up') ty = isEntering ? (1 - eased) * height : -eased * height;
+  else ty = isEntering ? -(1 - eased) * height : eased * height;
+
+  const scale = isEntering ? 1 : 1 - eased * 0.03;
+
+  return (
+    <AbsoluteFill
+      style={{
+        transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
+        zIndex: isEntering ? 2 : 1,
+      }}
+    >
+      {children}
+      {isEntering && edgeAlpha > 0.05 && (
+        <div
+          style={{
+            position: 'absolute',
+            pointerEvents: 'none',
+            opacity: edgeAlpha,
+            ...(direction === 'left'
+              ? { left: 0, top: 0, bottom: 0, width: 3, background: accentColor }
+              : direction === 'right'
+                ? { right: 0, top: 0, bottom: 0, width: 3, background: accentColor }
+                : direction === 'up'
+                  ? { top: 0, left: 0, right: 0, height: 3, background: accentColor }
+                  : { bottom: 0, left: 0, right: 0, height: 3, background: accentColor }),
+          }}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+export const softPushSlideTransition = (
+  props: SoftPushSlideProps
+): TransitionPresentation<SoftPushSlideProps> => ({
+  component: SoftPushSlideComponent,
+  props,
+});
+
+/* 10. IRIS SILHOUETTE — Clean pixel-exact circular aperture reveal (1× mount, zero blur) */
+export const irisSilhouetteTransition = (props: {
+  originX?: number;
+  originY?: number;
+  ringColor?: string;
+} = {}): TransitionPresentation<MaskRevealTransitionProps> =>
+  maskRevealTransition({
+    shape: 'iris',
+    originX: props.originX ?? 50,
+    originY: props.originY ?? 46,
+    ringColor: props.ringColor ?? '#E6C9A8',
+  });

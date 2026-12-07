@@ -17,18 +17,24 @@ export type {
 export { CameraRig } from './CameraRig';
 export type { CameraRigProps } from './CameraRig';
 export {
+  SHOT_PRESETS,
   computePatternInterruptCamera,
   computeQuickPunchIn,
+  transitionBetweenShots,
 } from './CameraChoreography';
 export type {
   CameraPunchBeat,
   PatternInterruptCameraOptions,
   PatternInterruptCameraResult,
+  ShotFrameSpec,
+  ShotPresetName,
+  ShotTransitionOptions,
 } from './CameraChoreography';
-export { ParticleField } from './ParticleField';
+export { ParticleField, wrapParticleCoord } from './ParticleField';
 export type { ParticleFieldProps } from './ParticleField';
 export { TopCornerSignature } from './TopCornerSignature';
 export type { TopCornerSignatureProps } from './TopCornerSignature';
+/** @deprecated Legacy pre-v10 text overlays — forbidden in v10.0 Pure Visual videos */
 export {
   HookTitleBanner,
   KineticKeywordOverlay,
@@ -43,12 +49,18 @@ export type {
 } from './KineticTypography';
 export {
   STAGE_Z_LAYERS,
+  applyMicroActing,
   buildKneelToStandingPose,
   buildSujoodToStandingPose,
+  computeAnticipation,
   computeBallisticArc,
+  computeBreathSigh,
   computeDepthWalk,
   computeGravityDrop,
+  computeHeadNod,
+  computeHeadShake,
   computeSmoothPivot,
+  computeStartleRecoil,
   computeWalkLocomotion,
 } from './MotionPhysics';
 export type {
@@ -57,6 +69,7 @@ export type {
   DepthWalkOptions,
   DepthWalkResult,
   GravityDropOptions,
+  MicroActingOffsets,
   SmoothPivotResult,
   WalkLocomotionOptions,
   WalkLocomotionResult,
@@ -64,20 +77,28 @@ export type {
 } from './MotionPhysics';
 export {
   StudioSceneTransition,
-  whipPanTransition,
-  sliceTransition,
-  maskRevealTransition,
-  staggerTransition,
-  zoomThroughTransition,
+  computeMaskRevealMetrics,
+  dipToEspressoTransition,
   glitchTearTransition,
+  irisSilhouetteTransition,
+  maskRevealTransition,
+  sliceTransition,
+  softPushSlideTransition,
+  staggerTransition,
+  warmLightWashTransition,
+  whipPanTransition,
+  zoomThroughTransition,
 } from './StudioTransitions';
 export type {
-  WhipPanProps,
-  SliceProps,
-  MaskRevealTransitionProps,
-  StaggerProps,
-  ZoomThroughProps,
+  DipToEspressoProps,
   GlitchTearProps,
+  MaskRevealTransitionProps,
+  SliceProps,
+  SoftPushSlideProps,
+  StaggerProps,
+  WarmLightWashProps,
+  WhipPanProps,
+  ZoomThroughProps,
 } from './StudioTransitions';
 export { CinemaCameraShell } from './CinemaCameraShell';
 export type {
