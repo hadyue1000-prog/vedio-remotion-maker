@@ -19,15 +19,15 @@ export const STUDIO_DEFAULTS = {
   defaultTransitionFrames: 10, // 0.33s @ 30fps
   /** Pattern Interrupt Law: camera must never remain static longer than 3.0 seconds */
   maxStaticCameraSec: 3.0,
-  /** YouTube Shorts / Reels Safe Zones (1080x1920) — clears top UI, right buttons & bottom captions */
+  /** YouTube Shorts / Instagram Reels / TikTok Safe Zones (1080x1920) — v10 calibrated clearance */
   safeZones: {
-    topWatermarkTop: 136,
-    topWatermarkRight: 52,
-    upperThirdTop: 220,
-    upperThirdBottom: 560,
-    rightButtonsInset: 168,
+    topWatermarkTop: 188,
+    topWatermarkRight: 48,
+    upperThirdTop: 260,
+    upperThirdBottom: 620,
+    rightButtonsInset: 176,
     leftMargin: 64,
-    bottomUiInset: 420,
+    bottomUiInset: 500,
   },
   /** Modern clear Arabic typography stack (zero network latency, supports full Tashkeel diacritics) */
   typography: {
@@ -158,9 +158,10 @@ export const MOOD_LIGHTING_PRESETS = {
 
 export type VocalMoodLighting = keyof typeof MOOD_LIGHTING_PRESETS;
 
-/** Unified Flat Minimal Luminous visual style tokens (strictly forbids mixing 3D icons with flat line art) */
+/** Unified Flat Minimal Luminous visual style tokens (strictly forbids mixing 3D glossy photos or sci-fi HUDs) */
 export const VISUAL_STYLE_TOKENS = {
   mode: 'flat-minimal-luminous' as const,
+  backdropStyle: 'matte-painterly-gouache' as const,
   strokeWidth: {
     hairline: 1.4,
     thin: 1.8,
@@ -170,6 +171,16 @@ export const VISUAL_STYLE_TOKENS = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   softGlowOpacity: 0.34,
+  /** Sabeel v10.0 Unified Backdrop Art-Direction Prompt Anchor (paste when generating bg-01..03.jpg) */
+  backdropPromptAnchor:
+    'minimalist matte architectural gouache and soft editorial paper-cinema illustration, flat warm-muted tonal planes, subtle organic brush texture, gentle volumetric skylight, warm espresso bronze and travertine palette, vertical 9:16 composition with clean calm floor plane, NO glossy 3D photorealistic wood, NO specular plastic, NO humans, NO faces, NO silhouettes, NO text, NO calligraphy, NO watermarks',
+  forbiddenMotifs: [
+    'radar-crosshair',
+    'dashed-wireframe-hud',
+    'game-lockon-chevron',
+    'facial-features',
+    'on-screen-text',
+  ] as const,
 } as const;
 
 export const THOBE_PALETTES = {

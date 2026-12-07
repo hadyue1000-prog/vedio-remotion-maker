@@ -28,11 +28,125 @@ function clamp(v: number, min: number, max: number): number {
  * 1. GLOWING SMARTPHONE (الهاتف الذكي المضيء في الليل / التصفح والتشتت)
  * ============================================================================ */
 
+export interface WallCastShadowProps {
+  /** Shape of the wall-mounted fixture */
+  shape?: 'rect' | 'circle';
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+  radius?: number;
+  rx?: number;
+  offsetX?: number;
+  offsetY?: number;
+  spread?: number;
+  color?: string;
+  opacity?: number;
+}
+
+/**
+ * Fast zero-blur feathered ambient occlusion shadow anchoring 2D props (clocks, doors, windows) onto walls.
+ */
+export const WallCastShadow: React.FC<WallCastShadowProps> = ({
+  shape = 'rect',
+  x,
+  y,
+  width = 120,
+  height = 120,
+  radius = 84,
+  rx = 10,
+  offsetX = 6,
+  offsetY = 12,
+  spread = 18,
+  color = '#090604',
+  opacity = 0.48,
+}) => {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  if (shape === 'circle') {
+    const gradId = `wcs-c-${uid}`;
+    return (
+      <g pointerEvents="none">
+        <defs>
+          <radialGradient id={gradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={color} stopOpacity={opacity * 0.92} />
+            <stop offset="68%" stopColor={color} stopOpacity={opacity * 0.62} />
+            <stop offset="86%" stopColor={color} stopOpacity={opacity * 0.22} />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx={x + offsetX} cy={y + offsetY} r={radius + spread} fill={`url(#${gradId})`} />
+      </g>
+    );
+  }
+  return (
+    <g pointerEvents="none">
+      {[
+        { pad: spread, a: opacity * 0.14 },
+        { pad: spread * 0.58, a: opacity * 0.24 },
+        { pad: spread * 0.24, a: opacity * 0.38 },
+      ].map((layer, idx) => (
+        <rect
+          key={idx}
+          x={x + offsetX - layer.pad}
+          y={y + offsetY - layer.pad * 0.5}
+          width={width + layer.pad * 2}
+          height={height + layer.pad * 1.35}
+          rx={rx + layer.pad * 0.35}
+          fill={color}
+          opacity={layer.a}
+        />
+      ))}
+    </g>
+  );
+};
+
+export interface PropGroundShadowProps {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry?: number;
+  color?: string;
+  opacity?: number;
+}
+
+/** Fast zero-blur feathered contact AO oval grounding tables, lanterns, phones, and keys onto floors/surfaces */
+export const PropGroundShadow: React.FC<PropGroundShadowProps> = ({
+  cx,
+  cy,
+  rx,
+  ry = Math.max(4, rx * 0.22),
+  color = '#090604',
+  opacity = 0.54,
+}) => {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const gradId = `pgs-${uid}`;
+  return (
+    <g pointerEvents="none">
+      <defs>
+        <radialGradient id={gradId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={color} stopOpacity={opacity} />
+          <stop offset="48%" stopColor={color} stopOpacity={opacity * 0.45} />
+          <stop offset="82%" stopColor={color} stopOpacity={opacity * 0.12} />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${gradId})`} />
+    </g>
+  );
+};
+
 export interface GlowingSmartphoneProps {
   x: number;
   y: number;
   scale?: number;
   rotateDeg?: number;
+  /**
+   * Physical orientation:
+   * - `'handheld'` (default): upright/angled held in hand
+   * - `'tabletopFlat'`: realistic foreshortened perspective lying screen-UP on a table/rug with contact shadow
+   * - `'tabletopFaceDown'`: resting screen-DOWN on a table/rug with subtle ambient glow leaking along edge
+   */
+  placement?: 'handheld' | 'tabletopFlat' | 'tabletopFaceDown';
   /** `0` = screen off / put away, `1` = full bright distracting screen glow */
   screenGlow?: number;
   /** Direction of light cone shining onto character's face (`-1` = shines up-left, `1` = shines up-right) */
@@ -48,6 +162,7 @@ export const GlowingSmartphone: React.FC<GlowingSmartphoneProps> = ({
   y,
   scale = 1,
   rotateDeg = -28,
+  placement = 'handheld',
   screenGlow = 1,
   glowFacing = -1,
   screenColor = '#64B5FF',
@@ -59,6 +174,65 @@ export const GlowingSmartphone: React.FC<GlowingSmartphoneProps> = ({
   const g = clamp(screenGlow, 0, 1);
   const flicker = 0.94 + 0.06 * Math.sin(tSec * 14.5) * Math.cos(tSec * 6.3);
   const scrollOffset = (tSec * 34) % 44;
+
+  if (placement === 'tabletopFlat' || placement === 'tabletopFaceDown') {
+    const isFaceDown = placement === 'tabletopFaceDown';
+    const upGlowId = `ph-up-${uid}`;
+    const edgeGlowId = `ph-ed-${uid}`;
+    return (
+      <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+        <defs>
+          <radialGradient id={upGlowId} cx="50%" cy="85%" r="65%">
+            <stop offset="0%" stopColor={screenColor} stopOpacity={(isFaceDown ? 0.24 : 0.46) * g * flicker} />
+            <stop offset="55%" stopColor={screenColor} stopOpacity={(isFaceDown ? 0.08 : 0.16) * g * flicker} />
+            <stop offset="100%" stopColor={screenColor} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={edgeGlowId} x1="50%" y1="100%" x2="50%" y2="0%">
+            <stop offset="0%" stopColor={screenColor} stopOpacity={0.42 * g * flicker} />
+            <stop offset="100%" stopColor={screenColor} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Grounded contact shadow resting directly on tabletop/rug */}
+        <PropGroundShadow cx={2} cy={6} rx={52} ry={11} opacity={0.62} />
+
+        {/* Subtle upward ambient screen glow */}
+        {g > 0.04 && (
+          <>
+            <ellipse cx="0" cy={isFaceDown ? 2 : -14} rx={isFaceDown ? 64 : 74} ry={isFaceDown ? 18 : 44} fill={`url(#${upGlowId})`} />
+            {!isFaceDown && (
+              <polygon
+                points="-32,-2 32,-2 68,-112 -68,-112"
+                fill={`url(#${edgeGlowId})`}
+                opacity={0.75}
+              />
+            )}
+          </>
+        )}
+
+        {/* Perspective-foreshortened metallic edge chassis */}
+        <polygon points="-38,2 38,2 32,7 -32,7" fill="#101216" />
+        <polygon
+          points="-38,2 -28,-12 28,-12 38,2"
+          fill={isFaceDown ? '#22262E' : '#181A20'}
+          stroke="#6E788A"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        {isFaceDown ? (
+          /* Minimalist rear camera bump */
+          <polygon points="-24,-10 -12,-10 -14,-5 -26,-5" fill="#14161B" stroke="#4F5868" strokeWidth="1" />
+        ) : (
+          /* Foreshortened glowing screen lying flat on table */
+          <polygon
+            points="-32,0 -24,-10 24,-10 32,0"
+            fill={g > 0.05 ? screenColor : '#0E1015'}
+            fillOpacity={g > 0.05 ? 0.35 + g * 0.45 * flicker : 1}
+          />
+        )}
+      </g>
+    );
+  }
 
   return (
     <g transform={`translate(${x}, ${y}) rotate(${rotateDeg}) scale(${scale})`}>
@@ -376,7 +550,7 @@ export const ModernWallClock: React.FC<ModernWallClockProps> = ({
 
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
-      <circle cx="0" cy="6" r="88" fill="rgba(0,0,0,0.45)" />
+      <WallCastShadow shape="circle" x={0} y={0} radius={84} offsetX={8} offsetY={16} spread={22} opacity={0.56} />
       <circle cx="0" cy="0" r="84" fill="#1C1917" stroke="#BA855E" strokeWidth="6" />
       <circle cx="0" cy="0" r="74" fill="#26211E" stroke="#E6C9A8" strokeWidth="1.5" opacity="0.9" />
 
@@ -451,6 +625,9 @@ export const LockedRoomDoor: React.FC<LockedRoomDoorProps> = ({
       {underLight > 0.02 && (
         <polygon points={`${-halfW + 6},0 ${halfW - 6},0 ${halfW + 65},95 ${-halfW - 65},95`} fill={`url(#dr-light-${uid})`} />
       )}
+
+      {/* Soft recessed wall cast shadow anchoring door frame */}
+      <WallCastShadow shape="rect" x={-halfW} y={-height} width={width} height={height} offsetX={6} offsetY={8} spread={14} opacity={0.44} />
 
       {/* Door frame trim */}
       <rect x={-halfW - 14} y={-height - 14} width={width + 28} height={height + 14} rx="4" fill="#18120E" stroke="#6E4E38" strokeWidth="3" />
@@ -530,6 +707,9 @@ export const ModernWindowBlinds: React.FC<ModernWindowBlindsProps> = ({
         points={`${-halfW},${-halfH} ${halfW},${-halfH} ${halfW + 320},${halfH + 420} ${-halfW + 160},${halfH + 420}`}
         fill={`url(#wb-ray-${uid})`}
       />
+
+      {/* Soft recessed wall cast shadow anchoring window casing */}
+      <WallCastShadow shape="rect" x={-halfW} y={-halfH} width={width} height={height} offsetX={6} offsetY={10} spread={14} opacity={0.42} />
 
       {/* Window glass sky & distant city skyline */}
       <g clipPath={`url(#wb-clip-${uid})`}>

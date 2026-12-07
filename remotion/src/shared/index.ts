@@ -180,6 +180,20 @@ export type {
   SculptedCompassProps,
 } from './LivingArtisanProps';
 export {
+  ArchitecturalSkylightShaft,
+  WaterRippleMirror,
+  OrganicStoneCrack,
+  ShadowVeilCurtain,
+} from './SacredMetaphors';
+export type {
+  ArchitecturalSkylightShaftProps,
+  WaterRippleMirrorProps,
+  OrganicStoneCrackProps,
+  ShadowVeilCurtainProps,
+} from './SacredMetaphors';
+export {
+  WallCastShadow,
+  PropGroundShadow,
   GlowingSmartphone,
   ModernWorkDesk,
   CarWindshieldScene,
@@ -191,6 +205,8 @@ export {
   ModernSeatingFurniture,
 } from './ContemporaryLifeProps';
 export type {
+  WallCastShadowProps,
+  PropGroundShadowProps,
   GlowingSmartphoneProps,
   ModernWorkDeskProps,
   CarWindshieldSceneProps,

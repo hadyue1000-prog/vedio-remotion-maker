@@ -43,10 +43,22 @@ Mandatory art direction for **ALL Remotion videos** in `d:\Sabeel Studio\remotio
 ---
 
 ## 5. Cohesive Visual Direction, Sacred Semiotics & 100% Halal Sound
-- **Flat Minimal Luminous** (`1.8–2.8px` consistent strokes, cohesive matte painterly/illustrated backdrops — avoid hyper-real glossy 3D textures that clash with flat silhouettes, and avoid sci-fi HUD/radar crosshairs or dashed wireframe overlays in spiritual scenes).
-- Head-relative prop scaling (`getProportionalPropScale`), fast layered radial `<SoftGroundShadow />` (`useGaussianBlur = false` default), CSS-blur-free volumetric light shafts, and mood-synced lighting (`MOOD_LIGHTING_PRESETS`).
+- **Unified Matte Painterly Gouache Style (Eliminates "Paper Cutout on 3D Photo" Clash!):**
+  - Generate `bg-01..03.jpg` as **minimalist matte architectural gouache / soft editorial paper-cinema illustrations** (use `BRAND_THEME.visualStyle.backdropPromptAnchor`). Strictly avoid glossy photorealistic 3D floors/walls that clash with flat SVG characters.
+  - Anchor every wall/floor prop physically using `<WallCastShadow />` and `<PropGroundShadow />`. Use `GlowingSmartphone placement="tabletopFlat" | "tabletopFaceDown"` on tables/rugs (NEVER float an upright phone vertically on its bottom edge!).
+  - Leave `showReflection={false}` (v10 default) on matte floors (wood, stone, carpet); enable `showReflection={true}` ONLY on wet/polished marble surfaces (auto-masked with vertical gradient fade).
+- **Sacred / Organic Semiotics (ZERO Sci-Fi HUDs!):**
+  - Strictly forbid radar crosshairs, concentric target reticles, dashed wireframe HUD ceilings, and red video-game lock-on chevrons in spiritual scenes.
+  - Use `<ArchitecturalSkylightShaft />`, `<WaterRippleMirror />`, `<OrganicStoneCrack />`, and `<ShadowVeilCurtain />` (`SacredMetaphors.tsx`).
+- **9:16 Vertical Shot Grammar & Editing Discipline:**
+  - Never stay in `wideEstablishing` for every scene (wastes the upper 55% of mobile screens!). Mix at least **3 real shot sizes** per film using `SHOT_PRESETS` & `transitionBetweenShots()` (`wideEstablishing`, `mediumTwoShot`, `mediumHero`, `mediumCloseUp`, `closeupHands`, `lowAngleAwe`, `highAngleSolitude`).
+  - Prefer **clean hard cuts** or fast single-mount v10 transitions (`dipToEspressoTransition`, `warmLightWashTransition`, `softPushSlideTransition`, `irisSilhouetteTransition`). Avoid legacy `staggerTransition` (`6×` mount) and `glitchTearTransition` (`8×` mount).
+- **Calibrated Platform Safe Zones & Retention-Friendly Branding:**
+  - `safeZones`: `topWatermarkTop: 188` (clears YouTube Shorts / Reels / TikTok Search/`⋮` & Dynamic Island), `bottomUiInset: 500` (clears descriptions, subscribe button & audio pill).
+  - `<TopCornerSignature outroStartFrame={starts.outro} />` (`logoHeight={60}` default, `top={188}` default).
+  - **`<SnappyStingOutro mode="luminous-float" anchorYPercent={38} />`** (v10 canonical): floats emblem gently in upper architectural negative space over a soft warm radial cushion (NO abrupt 94% black screen covering the final frame & NO overlapping character heads!), with widened non-colliding astrolabe rings (`r=188/214`), anti-banding grain dither, and silky halal `logoSilkBloom` (**NEVER `ding.wav`**).
+  - When the script allows, design a **Seamless Loop** bridging the closing frame's mood/breeze softly back into Frame 0!
 - **100% Instrument-Free Halal Audio:** Real CC0 organic foley only (`public/sfx/halal/`, `public/sfx/studio/`). **NEVER** use `ding.wav` or musical instruments.
-- **Top-Right Watermark & Fast Outro:** `<TopCornerSignature outroStartFrame={starts.outro} />` + `<SnappyStingOutro mode="overlay" />` (`30f`, unclipped glow, silky `logoSilkBloom`).
 
 ---
 
