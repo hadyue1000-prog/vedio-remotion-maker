@@ -62,17 +62,27 @@ Mandatory art direction for **ALL Remotion videos** in `d:\Sabeel Studio\remotio
 
 ---
 
-## 6. Canonical v10.0 30fps Pipeline
-1. Adaptive Audio Prep (`30fps` + adaptive noise-floor valleys & `suggestedSceneCuts`):
+## 6. Canonical v10.0 30fps Automated Pipeline
+1. Scaffold Isolated Project (`storyboard.md`, `source.json`, `config.ts`, `Main.tsx`, `Scene01Opening.tsx`, registered in `Root.tsx`):
    ```powershell
-   node "d:\Sabeel Studio\remotion\scripts\prepare-v4-audio.mjs" "<raw-input-audio>" <slug> --drops=t1,t2
+   Set-Location "d:\Sabeel Studio\remotion"
+   npm.cmd run new -- <slug> --title="<ar-title>" --speaker="<speaker-name>" --mood=serenity
    ```
-2. Typecheck + Isolated Fast Visual QA (set optional `SABEEL_CHROME_PATH` env var if overriding browser discovery):
+2. Adaptive Audio Prep (`30fps` + `--clean` voice polish + mono-safe click-free `--mood` bed + `suggestedSceneCuts`):
    ```powershell
-   Set-Location "d:\Sabeel Studio\remotion"; npm.cmd run typecheck
-   node "d:\Sabeel Studio\remotion\scripts\fast-qa-stills.mjs" <slug> "<artifact-scratch-dir>" 0,f2,f3,f4,f5,f6
+   node scripts/prepare-v4-audio.mjs "<raw-input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
    ```
-3. Single-Command Isolated Broadcast Export (`30fps` -> `yuv420p/bt709/+faststart` -> automated `ffprobe` & `ebur128` audit):
+3. Automated Policy Lint + Typecheck + Unit Tests + Scoped Safe-Zone Visual QA:
    ```powershell
-   Set-Location "d:\Sabeel Studio\remotion"; npm.cmd run export -- <slug>
+   npm.cmd run lint:policy -- <slug>
+   npm.cmd run typecheck; npm.cmd run test:physics
+   node scripts/fast-qa-stills.mjs <slug> "<artifact-scratch-dir>" 0,f2,f3,f4,f5 --safezones
+   ```
+4. Single-Command Scoped Broadcast Export (`CRF 12` intermediate -> explicit `bt709/tv` + post-mix `alimiter -1.5 dBFS` + `AAC 192k` + `exit(1)` on audit fail + `--pack` publishing kit):
+   ```powershell
+   npm.cmd run export -- <slug> --pack
+   ```
+5. Archive Heavy Completed Media (keeps TS source intact):
+   ```powershell
+   npm.cmd run archive -- <old-slug> --dry-run
    ```

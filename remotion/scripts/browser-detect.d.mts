@@ -24,8 +24,20 @@ export function resolveInputSlug(
   slug: string,
   explicitInputSlug?: string
 ): string | null;
+export interface SingleProjectEntryResult {
+  entryPoint: string;
+  scoped: boolean;
+  projectFolder?: string;
+  cleanup: () => void;
+}
+
 export function createIsolatedPublicDir(
   remotionRoot: string,
   slug: string,
   options?: IsolatedPublicDirOptions
 ): IsolatedPublicDirResult;
+export function createSingleProjectEntry(
+  remotionRoot: string,
+  slug: string
+): SingleProjectEntryResult;
+export function cleanupTempPath(targetPath: string, mustBeInsideTmp?: boolean): void;

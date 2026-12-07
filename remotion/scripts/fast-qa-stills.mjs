@@ -1,16 +1,29 @@
 #!/usr/bin/env node
 /**
- * Sabeel v9.0 Fast Single-Bundle QA Still Exporter (with Isolated Public Staging)
+ * Sabeel Studio v10.0 — Fast Scoped-Bundle QA Still Exporter + Platform Safe-Zone Overlay
+ *
+ * Features:
+ *  - Scoped single-project entry bundling (skips compiling all 15+ archived projects!)
+ *  - Zero-copy isolated publicDir staging (`--input-slug=<dir>` supported)
+ *  - Optional `--safezones` overlay painting YouTube Shorts / Instagram Reels / TikTok UI masks
+ *    + vertical rule-of-thirds guides onto `fXXXX-safezones.jpg` beside every clean still!
+ *  - Guaranteed cleanup of temp bundle (`serveUrl`), staged junctions & entry file.
  *
  * Usage:
- *   node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,f3,...> [--scale=0.65]
+ *   node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,f3,...> [--scale=0.65] [--safezones] [--input-slug=<dir>] [--full-root]
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
-import { createIsolatedPublicDir, detectBrowser } from './browser-detect.mjs';
+import {
+  cleanupTempPath,
+  createIsolatedPublicDir,
+  createSingleProjectEntry,
+  detectBrowser,
+} from './browser-detect.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,13 +33,20 @@ const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));
 const [compId, outDirRaw, framesRaw] = positional;
 
-if (!compId || !outDirRaw || !framesRaw) {
-  console.error('Usage: node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,...> [--scale=0.65]');
-  process.exit(1);
+if (!compId || !outDirRaw || !framesRaw || args.includes('--help') || args.includes('-h')) {
+  console.log(
+    'Usage: node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,...> [--scale=0.65] [--safezones] [--input-slug=<dir>] [--full-root]'
+  );
+  process.exit(compId ? 0 : 1);
 }
 
 const scaleArg = args.find((a) => a.startsWith('--scale='));
-const scale = scaleArg ? Number(scaleArg.slice('--scale='.length)) : 0.65;
+const scale = scaleArg ? Math.max(0.2, Math.min(2, Number(scaleArg.slice('--scale='.length)) || 0.65)) : 0.65;
+const inputSlugArg = args.find((a) => a.startsWith('--input-slug='));
+const explicitInputSlug = inputSlugArg ? inputSlugArg.slice('--input-slug='.length).trim() : undefined;
+const emitSafeZones = args.includes('--safezones');
+const useFullRoot = args.includes('--full-root');
+
 const outDir = path.resolve(outDirRaw);
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -35,14 +55,67 @@ const frames = framesRaw
   .map((s) => Number(s.trim()))
   .filter((n) => Number.isFinite(n) && n >= 0);
 
+/**
+ * Overlays translucent YouTube Shorts / Instagram Reels / TikTok chrome dead-zones
+ * & vertical rule-of-thirds composition guides matching `STUDIO_DEFAULTS.safeZones` (1080x1920):
+ *  - Top bar / Dynamic Island / Search & 3-dots: y = 0..180 (safe logo starts y = 188)
+ *  - Bottom description + channel pill + subscribe + audio: y = 1420..1920 (`bottomUiInset = 500`)
+ *  - Right action button stack (Like/Comment/Share/Remix): x = 904..1080, y = 780..1420 (`rightButtonsInset = 176`)
+ *  - Left margin guide: x = 0..64 (`leftMargin = 64`)
+ */
+function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale) {
+  const s = (v) => Math.max(1, Math.round(v * imgScale));
+  const w = Math.round(width * imgScale);
+  const h = Math.round(height * imgScale);
+  const topDead = s(180);
+  const topSafeLine = s(188);
+  const bottomInset = s(500);
+  const bottomY = Math.max(0, h - bottomInset);
+  const rightInset = s(176);
+  const rightX = Math.max(0, w - rightInset);
+  const rightBtnTop = s(780);
+  const leftMargin = s(64);
+  const third1 = Math.round(h / 3);
+  const third2 = Math.round((h * 2) / 3);
+  const midX = Math.round(w / 2);
+
+  const vf = [
+    // Top platform chrome mask (crimson-amber)
+    `drawbox=x=0:y=0:w=${w}:h=${topDead}:color=0xD9302A@0.26:t=fill`,
+    `drawbox=x=0:y=${topSafeLine}:w=${w}:h=2:color=0x4EC99B@0.78:t=fill`,
+    // Bottom UI dead zone (description / subscribe / audio pill)
+    `drawbox=x=0:y=${bottomY}:w=${w}:h=${bottomInset}:color=0xD9302A@0.30:t=fill`,
+    `drawbox=x=0:y=${bottomY}:w=${w}:h=2:color=0xFF6B63@0.85:t=fill`,
+    // Right engagement buttons column
+    `drawbox=x=${rightX}:y=${rightBtnTop}:w=${rightInset}:h=${Math.max(1, bottomY - rightBtnTop)}:color=0xE67E22@0.26:t=fill`,
+    `drawbox=x=${rightX}:y=${rightBtnTop}:w=2:h=${Math.max(1, bottomY - rightBtnTop)}:color=0xFFD678@0.72:t=fill`,
+    // Left safety margin line
+    `drawbox=x=${leftMargin}:y=${topSafeLine}:w=1:h=${Math.max(1, bottomY - topSafeLine)}:color=0x4EC99B@0.42:t=fill`,
+    // Rule-of-thirds & vertical center guides
+    `drawbox=x=0:y=${third1}:w=${w}:h=1:color=0xFFFFFF@0.22:t=fill`,
+    `drawbox=x=0:y=${third2}:w=${w}:h=1:color=0xFFFFFF@0.22:t=fill`,
+    `drawbox=x=${midX}:y=0:w=1:h=${h}:color=0xFFFFFF@0.18:t=fill`,
+  ].join(',');
+
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', srcImg, '-vf', vf, '-q:v', '3', destImg], {
+    stdio: 'inherit',
+  });
+}
+
 const t0 = Date.now();
-const staged = createIsolatedPublicDir(REMOTION_ROOT, compId);
+const staged = createIsolatedPublicDir(REMOTION_ROOT, compId, { inputSlug: explicitInputSlug });
+const entry = useFullRoot
+  ? { entryPoint: path.join(REMOTION_ROOT, 'src', 'index.ts'), scoped: false, cleanup: () => {} }
+  : createSingleProjectEntry(REMOTION_ROOT, compId);
 const { browserExecutable, chromeMode } = detectBrowser();
+let serveUrl = null;
 
 try {
-  console.log(`[Fast QA v9.0] Bundling isolated "${compId}"...`);
-  const serveUrl = await bundle({
-    entryPoint: path.join(REMOTION_ROOT, 'src', 'index.ts'),
+  console.log(
+    `[Fast QA v10.0] Bundling "${compId}" (${entry.scoped ? 'single-project entry' : 'full Root.tsx'}, ${staged.isolated ? `isolated -> inputs/${staged.resolvedSlug}` : 'full public'})...`
+  );
+  serveUrl = await bundle({
+    entryPoint: entry.entryPoint,
     publicDir: staged.publicDir,
   });
 
@@ -60,12 +133,13 @@ try {
     });
 
     console.log(
-      `[Fast QA v9.0] Exporting ${frames.length} stills (scale=${scale}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
+      `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? 'ON' : 'off'}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
     );
 
     for (const frame of frames) {
       const clamped = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(frame)));
-      const file = path.join(outDir, `f${String(clamped).padStart(4, '0')}.jpg`);
+      const baseName = `f${String(clamped).padStart(4, '0')}`;
+      const file = path.join(outDir, `${baseName}.jpg`);
       await renderStill({
         composition,
         serveUrl,
@@ -77,13 +151,23 @@ try {
         puppeteerInstance: browser,
         timeoutInMilliseconds: 60000,
       });
-      console.log(`  + f${String(clamped).padStart(4, '0')}.jpg`);
+      if (emitSafeZones) {
+        const szFile = path.join(outDir, `${baseName}-safezones.jpg`);
+        renderSafeZoneOverlay(file, szFile, composition.width, composition.height, scale);
+        console.log(`  + ${baseName}.jpg  (+ ${baseName}-safezones.jpg)`);
+      } else {
+        console.log(`  + ${baseName}.jpg`);
+      }
     }
   } finally {
     await browser.close({ silent: true });
   }
 } finally {
   staged.cleanup();
+  entry.cleanup();
+  if (serveUrl && !serveUrl.startsWith('http')) {
+    cleanupTempPath(serveUrl, true);
+  }
 }
 
-console.log(`[Fast QA v9.0] Done in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${outDir}`);
+console.log(`[Fast QA v10.0] Done in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${outDir}`);

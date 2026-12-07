@@ -186,3 +186,119 @@ export function createIsolatedPublicDir(remotionRoot, slug, options = {}) {
     return { publicDir: fullPublic, resolvedSlug, isolated: false, cleanup: () => {} };
   }
 }
+
+/**
+ * Generates a lightweight temporary Remotion entry file inside `remotion/.cache/`
+ * that imports & registers ONLY the target `<slug>` composition instead of all 15+ archived projects!
+ * Falls back transparently to `src/index.ts` for any non-standard layout.
+ */
+export function createSingleProjectEntry(remotionRoot, slug) {
+  const defaultEntry = path.join(remotionRoot, 'src', 'index.ts');
+  const rootPath = path.join(remotionRoot, 'src', 'Root.tsx');
+  if (!fs.existsSync(rootPath)) {
+    return { entryPoint: defaultEntry, scoped: false, cleanup: () => {} };
+  }
+
+  try {
+    const rootSrc = fs.readFileSync(rootPath, 'utf8');
+    // Resolve project folder matching slug (or base slug for variants like `-captions`)
+    const projectsRoot = path.join(remotionRoot, 'src', 'projects');
+    let folder = fs.existsSync(path.join(projectsRoot, slug)) ? slug : null;
+    if (!folder) {
+      for (const suffix of VARIANT_SUFFIXES) {
+        if (slug.endsWith(suffix)) {
+          const base = slug.slice(0, -suffix.length);
+          if (base && fs.existsSync(path.join(projectsRoot, base))) {
+            folder = base;
+            break;
+          }
+        }
+      }
+    }
+    if (!folder) {
+      return { entryPoint: defaultEntry, scoped: false, cleanup: () => {} };
+    }
+
+    const escFolder = folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const importRe = new RegExp(
+      `^import\\s+\\{([^}]+)\\}\\s+from\\s+['"]\\./projects/${escFolder}/([^'"]+)['"];?\\s*$`,
+      'gm'
+    );
+    const matchedImports = [];
+    const importedSymbols = new Set();
+    let m;
+    while ((m = importRe.exec(rootSrc)) !== null) {
+      const syms = m[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const s of syms) importedSymbols.add(s);
+      matchedImports.push(`import { ${syms.join(', ')} } from '../src/projects/${folder}/${m[2]}';`);
+    }
+    if (matchedImports.length < 2) {
+      return { entryPoint: defaultEntry, scoped: false, cleanup: () => {} };
+    }
+
+    // Grab every <Composition ... /> block referencing one of this project's imported symbols
+    const compBlocks = [...rootSrc.matchAll(/<Composition[\s\S]*?\/>/g)]
+      .map((x) => x[0])
+      .filter((block) => [...importedSymbols].some((sym) => new RegExp(`\\b${sym}\\b`).test(block)));
+
+    if (compBlocks.length === 0) {
+      return { entryPoint: defaultEntry, scoped: false, cleanup: () => {} };
+    }
+
+    const cacheDir = path.join(remotionRoot, '.cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    // Deterministic path per project so Webpack persistent cache stays warm across QA & export runs!
+    const entryFile = path.join(cacheDir, `entry-${folder}.tsx`);
+
+    const code = [
+      "import React from 'react';",
+      "import { Composition, registerRoot } from 'remotion';",
+      ...matchedImports,
+      '',
+      'const ScopedRoot: React.FC = () => (',
+      '  <>',
+      ...compBlocks.map((b) => `    ${b}`),
+      '  </>',
+      ');',
+      '',
+      'registerRoot(ScopedRoot);',
+      '',
+    ].join('\n');
+
+    fs.writeFileSync(entryFile, code, 'utf8');
+    return {
+      entryPoint: entryFile,
+      scoped: true,
+      projectFolder: folder,
+      cleanup: () => {
+        try {
+          if (fs.existsSync(entryFile)) fs.unlinkSync(entryFile);
+        } catch {
+          // Ignore best-effort temp cleanup
+        }
+      },
+    };
+  } catch {
+    return { entryPoint: defaultEntry, scoped: false, cleanup: () => {} };
+  }
+}
+
+/**
+ * Safely deletes a temp file/folder. When `mustBeInsideTmp` is true, refuses to delete anything outside `os.tmpdir()`.
+ */
+export function cleanupTempPath(targetPath, mustBeInsideTmp = false) {
+  if (!targetPath || !fs.existsSync(targetPath)) return;
+  if (mustBeInsideTmp) {
+    const resolvedTmp = path.resolve(os.tmpdir()).toLowerCase();
+    const resolvedTarget = path.resolve(targetPath).toLowerCase();
+    if (!resolvedTarget.startsWith(resolvedTmp)) return;
+  }
+  try {
+    fs.rmSync(targetPath, { recursive: true, force: true });
+  } catch {
+    // Ignore best-effort cleanup errors
+  }
+}

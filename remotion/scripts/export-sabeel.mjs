@@ -18,13 +18,17 @@
  *   (or via npm: npm.cmd run export -- <slug>)
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
-import { createIsolatedPublicDir, detectBrowser } from './browser-detect.mjs';
+import {
+  cleanupTempPath,
+  createIsolatedPublicDir,
+  createSingleProjectEntry,
+  detectBrowser,
+} from './browser-detect.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +56,8 @@ const explicitInputSlug = inputSlugArg ? inputSlugArg.slice('--input-slug='.leng
 const usePngFrames = args.includes('--png');
 const skipNormalize = args.includes('--skip-normalize');
 const allowWarnings = args.includes('--allow-warnings');
+const useFullRoot = args.includes('--full-root');
+const buildPack = args.includes('--pack');
 
 const outDir = path.join(REMOTION_ROOT, 'out');
 fs.mkdirSync(outDir, { recursive: true });
@@ -60,29 +66,18 @@ const rawMp4 = skipNormalize ? finalMp4 : path.join(outDir, `.raw-${slug}-${proc
 
 const t0 = Date.now();
 const staged = createIsolatedPublicDir(REMOTION_ROOT, slug, { inputSlug: explicitInputSlug });
+const entry = useFullRoot
+  ? { entryPoint: path.join(REMOTION_ROOT, 'src', 'index.ts'), scoped: false, cleanup: () => {} }
+  : createSingleProjectEntry(REMOTION_ROOT, slug);
 const { browserExecutable, chromeMode } = detectBrowser();
 let serveUrl = null;
 
-function cleanupSafePath(targetPath, mustBeInsideTmp = false) {
-  if (!targetPath || !fs.existsSync(targetPath)) return;
-  if (mustBeInsideTmp) {
-    const resolvedTmp = path.resolve(os.tmpdir()).toLowerCase();
-    const resolvedTarget = path.resolve(targetPath).toLowerCase();
-    if (!resolvedTarget.startsWith(resolvedTmp)) return;
-  }
-  try {
-    fs.rmSync(targetPath, { recursive: true, force: true });
-  } catch {
-    // Ignore best-effort temp cleanup errors
-  }
-}
-
 try {
   console.log(
-    `[1/4] Bundling "${slug}" (${staged.isolated ? `isolated -> inputs/${staged.resolvedSlug}` : 'full public fallback'})...`
+    `[1/4] Bundling "${slug}" (${entry.scoped ? 'single-project entry' : 'full Root.tsx'}, ${staged.isolated ? `isolated -> inputs/${staged.resolvedSlug}` : 'full public fallback'})...`
   );
   serveUrl = await bundle({
-    entryPoint: path.join(REMOTION_ROOT, 'src', 'index.ts'),
+    entryPoint: entry.entryPoint,
     publicDir: staged.publicDir,
   });
 
@@ -173,9 +168,10 @@ try {
   }
 } finally {
   staged.cleanup();
-  if (!skipNormalize) cleanupSafePath(rawMp4, false);
+  entry.cleanup();
+  if (!skipNormalize) cleanupTempPath(rawMp4, false);
   if (serveUrl && !serveUrl.startsWith('http')) {
-    cleanupSafePath(serveUrl, true);
+    cleanupTempPath(serveUrl, true);
   }
 }
 
@@ -238,6 +234,11 @@ const checks = {
 const allPass = Object.values(checks).every(Boolean);
 if (allPass) {
   console.log('Broadcast Status: PASS (100% YouTube Shorts / Reels / TikTok Ready!)');
+  if (buildPack) {
+    execFileSync(process.execPath, [path.join(__dirname, 'publish-pack.mjs'), slug], {
+      stdio: 'inherit',
+    });
+  }
 } else {
   console.error('Broadcast Status: FAIL ->', checks);
   if (!allowWarnings) {

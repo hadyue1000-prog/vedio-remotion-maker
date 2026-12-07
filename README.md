@@ -21,27 +21,38 @@
 
 ## 🛠️ السكربتات (`remotion/scripts/`)
 
-- **`browser-detect.mjs`**: اكتشاف ديناميكي عابر للأنظمة لمتصفح Chrome / `chrome-headless-shell` (يدعم `SABEEL_CHROME_PATH` بلا مسارات صلبة) + عزل `publicDir` تلقائياً (`junction` على Windows / `symlink` على POSIX) لتفادي نسخ مئات الميجابايتات من الأرشيف.
-- **`prepare-v4-audio.mjs`**: قص صمت البداية + ماسترنغ EBU R128 ثنائي التمرير (`-14.5 LUFS`, `TP=-1.5 dBFS`) + توليد `audioEnvelope.json` (`30fps` مع `breathValleys`, `suggestedSceneCuts`, `emphasisPeaks`) + فرشة جوية حلال `halal-atmosphere-bed.wav`.
-- **`fast-qa-stills.mjs`**: تصدير سريع للقطات QA بحزمة واحدة معزولة.
-- **`export-sabeel.mjs`**: أمر التصدير القياسي الموحّد (`30fps` + عزل تلقائي + تطبيع `yuv420p / bt709 / tv / +faststart` + فحص `ffprobe` و`ebur128`).
+- **`new-project.mjs` (`npm run new -- <slug>`):** مولّد مشروع `v10.0` نظيف ومعزول (يشمل `storyboard.md`, `source.json` لتوثيق المتحدث والحقوق، `config.ts`, `Main.tsx`, `Scene01Opening.tsx` وتسجيل تلقائي في `Root.tsx`).
+- **`prepare-v4-audio.mjs` (`npm run audio:prep`):** قص صمت البداية (يدعم تأخير MP3 السالب) + خيار `--clean` لتنظيف تسجيلات المساجد + ماسترنغ EBU R128 (`-14.5 LUFS`) + `audioEnvelope.json` (`30fps`) + فرشة جوية حلال بلا طقطقة (`raised-cosine --drops`) وبـ `sub-bass` أحادي الطور (`--mood=serenity|sorrow|awe|hope|night|warm`).
+- **`lint-policy.mjs` (`npm run lint:policy -- <slug>`):** مدقّق برمجي صارم يمنع النصوص، الملامح، `ding.wav`، `showCloak/showScarf`، و`id` الثابت داخل SVG.
+- **`test-physics.mjs` (`npm run test:physics`):** اختبارات وحدة فورية بلا حزم إضافية (`node:test`) للفيزياء، الكاميرا، `1/z`، اتجاه الرأس، والصوت.
+- **`fast-qa-stills.mjs` (`npm run qa:stills`):** لقطات QA سريعة بحزمة **أحادية المشروع** (`createSingleProjectEntry`) + خيار **`--safezones`** لرسم مناطق أمان Shorts / Reels / TikTok.
+- **`export-sabeel.mjs` (`npm run export -- <slug>`):** التصدير القياسي (`30fps`، وسيط `CRF 12`، تمريرة بث نهائية بـ `scale bt709/tv` + `alimiter -1.5 dBFS` + `AAC 192k` + `+faststart` + `exit(1)` عند الفشل + خيار `--pack`).
+- **`publish-pack.mjs` (`npm run publish:pack -- <slug>`):** يولّد مجلد `out/<slug>-pack/` يحوي `cover.png` (`1080×1920` بلا نص) وورقة نشر `publish.md` متكاملة ببيانات المتحدث وقياسات البث.
+- **`archive-project.mjs` (`npm run archive -- <slug>`):** ينقل ملفات الوسائط الثقيلة إلى `01_archive/projects/<slug>/` دون المساس بالكود.
+- **`browser-detect.mjs`:** اكتشاف ديناميكي عابر للأنظمة للمتصفح (`SABEEL_CHROME_PATH`) + عزل `publicDir` + مولّد الـ `entry` الأحادي وتنظيف الملفات المؤقتة.
 
 ---
 
 ## 🚀 أوامر الإنتاج السريع (`v10.0 — 30fps Native`)
 
 ```powershell
-# 1. تجهيز الصوت واستخراج خريطة الوقفات والقمم والفرشة الجوية الحلال
 Set-Location "d:\Sabeel Studio\remotion"
-node scripts/prepare-v4-audio.mjs "d:\Sabeel Studio\00_inbox\<file>.mp3" <slug> --drops=15.0,32.5
 
-# 2. فحص TypeScript + لقطات QA سريعة بحزمة معزولة
-npm.cmd run typecheck
-node scripts/fast-qa-stills.mjs <slug> "<qa-dir>" 0,90,300,600,900
+# 1. إنشاء مشروع جديد معزول بـ source.json و storyboard.md
+npm.cmd run new -- <slug> --title="<عنوان الحلقة>" --speaker="<اسم المتحدث>" --mood=serenity
 
-# 3. التصدير النهائي القياسي وفحص البث التلقائي (ffprobe + ebur128)
-npm.cmd run export -- <slug>
+# 2. تجهيز الصوت واستخراج الوقفات والفرشة الجوية الحلال
+node scripts/prepare-v4-audio.mjs "d:\Sabeel Studio\00_inbox\<file>.mp3" <slug> --mood=serenity --clean --drops=15.0,32.5
 
-# معاينة تفاعلية في Remotion Studio
+# 3. تدقيق السياسة + فحص الأنواع + اختبارات المحرك + لقطات QA مع شبكة مناطق الأمان
+npm.cmd run lint:policy -- <slug>
+npm.cmd run typecheck; npm.cmd run test:physics
+node scripts/fast-qa-stills.mjs <slug> "<qa-dir>" 0,90,300,600 --safezones
+
+# 4. التصدير النهائي + حزمة النشر (cover.png + publish.md)
+npm.cmd run export -- <slug> --pack
+
+# معاينة تفاعلية / أرشفة ملفات مشروع قديم
 npm.cmd run dev
+npm.cmd run archive -- <old-slug> --dry-run
 ```

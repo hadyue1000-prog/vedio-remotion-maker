@@ -9,6 +9,10 @@
     "render": "remotion render src/index.ts",
     "export": "node scripts/export-sabeel.mjs",
     "qa:stills": "node scripts/fast-qa-stills.mjs",
+    "new": "node scripts/new-project.mjs",
+    "lint:policy": "node scripts/lint-policy.mjs",
+    "publish:pack": "node scripts/publish-pack.mjs",
+    "archive": "node scripts/archive-project.mjs",
     "typecheck": "tsc --noEmit",
     "test:physics": "node scripts/test-physics.mjs",
     "audio:prep": "node scripts/prepare-v4-audio.mjs"

@@ -14,21 +14,25 @@
    - **ممنوع تماماً رسم أو توليد أي وجوه أو ملامح بشرية (`100% Faceless / Aniconic`):** التعبير كله يكون بلغة الجسد، اليدين، إمالة/التفات الرأس، الكتفين، الإضاءة، والظلال.
    - **الحركة الفورية من الإطار الأول (`Frame 0/1`):** ممنوع البدء بشاشة سوداء أو Fade-in بطيء؛ ابدأ فوراً بحركة بصرية وشخصيات متحركة في أول `0.5s` وبداية الصوت خلال `<= 0.05s`.
    - **كسر الرتابة الحقيقي (`Pattern Interrupt` عبر `computePatternInterruptCamera` وتنويع اللقطات):** لا تترك الكادر راكداً لأكثر من **3 ثوانٍ**؛ غيّر الفعل أو حجم اللقطة مع `Slow Zoom-in` و`Quick Punch-in` (`vignetteBoost`) عند الذروات (دون الاكتفاء بالاهتزاز المتكرر).
-4. **الشخصيات والفيزياء (`SculptedSilhouetteRig` + `MotionPhysics.ts`):**
-   - **الثوب العربي المرفوع قليلاً والثابت:** `garmentMode="thobe"`, `steadyThobe={true}`, `thobeHemLift={34}`, `scarfWind={0}` (ثبات كامل لقصة الثوب وظهور الأرجل المتحركة بوضوح أسفله، مع منع `showCloak` و`showScarf`).
-   - **خطوات مشي قصيرة وطبيعية بلا تزلج:** `computeWalkLocomotion` (`stride: 15.5°` / `12.5°` متعب، `strideCyclePx = 82 * scale`، `bobPercent = 0.035`) + **المشي في العمق `2.5D`** عبر `computeDepthWalk()` (`viewAngle="front"` للإقبال / `viewAngle="back"` للابتعاد نحو الأفق).
-   - **الوضعيات التعبيرية (`V3_POSES` — 50+ وضعية) والانتقالات الطبيعية:** استثمر وضعيات التفاعل والحوار وضرب الأمثال (`dialogueExplain`, `dialogueListen`, `comfortHandOnShoulder`, `pointingHorizon`, `carryingHeavyBurden`, `dropBurdenRelief`, `mirrorReflectionGaze`, `protectiveEmbraceStand`) وانتقالات النهوض متعددة المراحل (`buildSujoodToStandingPose`, `buildKneelToStandingPose`).
+4. **الشخصيات والفيزياء (`src/shared/rig/` + `MotionPhysics.ts`):**
+   - **الثوب العربي المرفوع قليلاً والثابت:** `garmentMode="thobe"`, `steadyThobe={true}`, `thobeHemLift={34}`, `scarfWind={0}` (ثبات كامل لقصة الثوب، `showReflection={false}` افتراضياً على الأسطح المطفية، `showFootContactAO={true}` لظلال تلامس القدمين، ومنع `showCloak` و`showScarf`).
+   - **تمييز اتجاه الرأس بلا ملامح (`5-Layer SculptedAniconicHead`):** `headCueMode="sculptedCap"` افتراضياً (أو `'lightPlane'` للأطياف الشفافة)، زاوية ظهر حقيقية `viewAngle="back"` مع التفاتة فوق الكتف عبر `headYaw`، طاقية مائلة واقعية، وخاصية `gazeBounceColor` لعكس لون الضوء على الوجه الأملس الأمامي فقط.
+   - **خطوات مشي قصيرة وطبيعية بلا تزلج + عمق `1/z` حقيقي:** `computeWalkLocomotion` (`stride: 15.5°` / `12.5°` متعب، تباطؤ ناعم عند العوائق بلا قفز) + `computeDepthWalk()` بإسقاط منظوري حقيقي `1/z` و`depthHaze`.
+   - **`58` وضعية تعبيرية (`V3_POSES`) + `12` إيماءة يد + `Micro-Acting`:** استثمر `applyMicroActing` (`computeHeadNod`, `computeHeadShake`, `computeBreathSigh`, `computeStartleRecoil`, `computeAnticipation`) وانتقالات النهوض متعددة المراحل (`buildSujoodToStandingPose`, `buildKneelToStandingPose`).
    - **الفيزياء ومنع التداخل:** اضبط `STAGE_Z_LAYERS` ومرّر `obstacle` في `computeWalkLocomotion`، واستخدم `computeBallisticArc` / `computeGravityDrop` لأي جسم يُرمى أو يسقط.
-5. **الهوية البصرية والإضاءة واللغة الرمزية:**
-   - أسلوب **Flat Minimal Luminous** موحّد (`BRAND_THEME.visualStyle`: سُمك خط `1.8–2.8px`، خلفيات مطفية متناغمة بلا خلط 3D لامع أو رموز HUD/رادار تقنية)، نسب واقعية (`getProportionalPropScale`)، ظلال أرضية ناعمة سريعة (`<SoftGroundShadow />` بلا بطء فلتر Blur)، وإضاءة متزامنة مع المزاج (`MOOD_LIGHTING_PRESETS`: `serenity` | `sorrow` | `awe` | `hope` | `comedic`).
-6. **شعار القناة والخاتمة وخط التصدير السريع الموحّد (`export-sabeel.mjs`):**
-   - علامة مائية صغيرة أعلى اليمين `<TopCornerSignature outroStartFrame={starts.outro} />`.
-   - خاتمة سريعة متداخلة لمدة `1.00s` (`STUDIO_DEFAULTS.fastOutroFrames = 30` @ 30fps، `mode="overlay"`) بصوت حلال سلس `BRAND_THEME.assets.halalFoley.logoSilkBloom` (**يُمنع `ding.wav` وكل الآلات الموسيقية**).
-   - تجهيز الصوت التكيّفي (`prepare-v4-audio.mjs`):
+5. **الهوية البصرية والإضاءة واللغة الرمزية والصوت الحلال:**
+   - أسلوب **Matte Painterly Gouache / Flat Minimal Luminous** موحّد (`BRAND_THEME.visualStyle.backdropPromptAnchor`، ظلال `<WallCastShadow />` و`<PropGroundShadow />`، هاتف مستلقٍ `placement="tabletopFlat"`، ومنع رموز HUD/الرادار التقنية واستبدالها بـ `SacredMetaphors.tsx`).
+   - تنويع أحجام اللقطات عبر `SHOT_PRESETS` و`transitionBetweenShots()`، وتفضيل **القطع النظيف (`Hard Cut`)** أو انتقالات `v10` أحادية التركيب (`dipToEspressoTransition`, `warmLightWashTransition`, `softPushSlideTransition`, `irisSilhouetteTransition`).
+   - صوتيات `100%` حلال بلا نقرات عبر `<FadedSfxTrack />` و`<DuckedAtmosphereBed />` و`createRmsLookup()` (**يُمنع `ding.wav` وكل الآلات الموسيقية**).
+6. **الشعار، الخاتمة، وخط الإنتاج المؤتمت (`v10.0 CLI`):**
+   - علامة مائية أعلى اليمين بمناطق أمان محدثة: `<TopCornerSignature outroStartFrame={starts.outro} />` (`top=188`، `logoHeight=60`، `bottomUiInset=500`).
+   - خاتمة تحافظ على الـ Retention: `<SnappyStingOutro mode="luminous-float" anchorYPercent={38} />` (`30f` @ `30fps`، حلقات موسّعة `r=188/214`، مضادة للـ Banding، بصوت `logoSilkBloom`).
+   - الأوامر القياسية (`Set-Location "d:\Sabeel Studio\remotion"`):
      ```powershell
-     node "d:\Sabeel Studio\remotion\scripts\prepare-v4-audio.mjs" "<input-audio>" <slug> --drops=t1,t2
-     ```
-   - فحص الأنواع `npm.cmd run typecheck` -> فحص QA سريع معزول عبر `fast-qa-stills.mjs` ومراجعته بصرياً -> ثم التصدير الموحّد السريع (`30fps` + `yuv420p / bt709 / +faststart` + `ffprobe` و`ebur128` تلقائياً):
-     ```powershell
-     Set-Location "d:\Sabeel Studio\remotion"; npm.cmd run export -- <slug>
+     npm.cmd run new -- <slug> --title="<عنوان>" --speaker="<المتحدث>" --mood=serenity
+     node scripts/prepare-v4-audio.mjs "<input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
+     npm.cmd run lint:policy -- <slug>
+     npm.cmd run typecheck; npm.cmd run test:physics
+     node scripts/fast-qa-stills.mjs <slug> "<qa-dir>" 0,90,300,600 --safezones
+     npm.cmd run export -- <slug> --pack
      ```
