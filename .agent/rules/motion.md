@@ -28,8 +28,13 @@ Mandatory art direction for **ALL Remotion videos** in `d:\Sabeel Studio\remotio
 ## 3. Pure Visual Storytelling (ZERO Text · ZERO Faces) & Frame-0 Hook
 1. **100% ZERO On-Screen Text:** Strictly forbid `<HookTitleBanner />`, `<KineticKeywordOverlay />`, `watermarkText` / `<WatermarkTypography />`, subtitles/captions, or AI text in background plates. Only `<TopCornerSignature />` and `<SnappyStingOutro />` emblem appear.
 2. **100% Faceless / Aniconic:** Never render eyes, mouths, noses, or realistic faces on characters or inside AI background plates. Tell emotion through hands, head tilt/yaw, shoulders, posture, breathing, lighting, and motion timing.
-3. **Frame-0 Immediate Action:** Launch directly into unmistakable active motion within `0.5s` (`startSec < 0` on opening action) with audio onset `<= 0.05s`.
-4. **Real Pattern Interrupt (`<= 3.0s` Rule):** Combine `computePatternInterruptCamera()` (`Slow Zoom-in` + vocal-beat `Quick Punch-in` + `vignetteBoost`) with meaningful acting beats or shot changes so the frame NEVER feels stagnant > `3.0s`.
+3. **Arabic RTL Visual Direction (`STUDIO_DEFAULTS.rtlVisualFlow` — Right → Left):**
+   - Root container MUST declare `dir="rtl" lang="ar"` (`lint-policy.mjs` checks `Main.tsx`).
+   - **Spatial Timeline & Progression:** **Right** = start / entry / past / cause / "before" / virtue scale side («أصحاب اليمين»); **Left** = progress / destination / future / result / "after". Default forward walk moves **Right → Left** (`fromX > toX`, `facing = -1`); walking Left → Right conveys hesitation, flashback, return, or moving against the crowd.
+   - **Culturally Accurate Arabic Props & Motion:** `SculptedOpenMushaf` flips **Left → Right** (`readingDirection="rtl"` default; keep elevated on `showStand={true}`, never flat on the ground), `GlowingSmartphone` abstract feed bars align **right** with heart on the **left** (`dir="rtl"` default), `TopCornerSignature` progress bar (`270deg`) & `SnappyStingOutro` sheen sweep **Right → Left**, forward slide uses `rtlForwardSlideTransition()`, and `diagonalWipe` sweeps **Right → Left** (`direction: 'rtl'` default). Pass `facing={-1}` on `PrayerMatSanctuary` / `ModernWorkDesk`, `beamSide="left"` on `ModernWindowBlinds`, and `handleSide="left"` on `LockedRoomDoor` when staging from the right wall.
+   - **Dual-UI Safe Zones (`x ∈ [176, 904]`, `y ∈ [188, 1420]`):** Arabic YouTube Shorts & TikTok mirror engagement buttons onto the **LEFT (`0..176px`)**, while English UI & some Reels place them on the **RIGHT (`904..1080px`)**. Keep hero faces, hands, and focal props inside `x = 176..904` and verify with `fast-qa-stills.mjs --safezones` (defaults to `--ui-dir=both`).
+4. **Frame-0 Immediate Action:** Launch directly into unmistakable active motion within `0.5s` (`startSec < 0` on opening action) with audio onset `<= 0.05s`.
+5. **Real Pattern Interrupt (`<= 3.0s` Rule):** Combine `computePatternInterruptCamera()` (`Slow Zoom-in` + vocal-beat `Quick Punch-in` + `vignetteBoost`) with meaningful acting beats or shot changes so the frame NEVER feels stagnant > `3.0s`.
 
 ---
 

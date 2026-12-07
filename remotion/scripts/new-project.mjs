@@ -133,18 +133,24 @@ const files = [
 ## 1. الفكرة المركزية والمثل البصري (\`Core Visual Parable\`)
 - *(اكتب هنا التشبيه البصري الملموس الذي يُفهم بالعين وحدها دون حرف واحد على الشاشة)*
 
-## 2. لماذا هذا الفيديو مختلف عن السابق؟
+## 2. اتجاه السرد البصري العربي (\`RTL Visual Flow\` — من اليمين إلى اليسار)
+- **التقدّم والدخول الطبيعي:** من **اليمين → اليسار** (\`fromX > toX\`, \`facing = -1\`، استخدم \`STUDIO_DEFAULTS.rtlVisualFlow\`).
+- **المقارنات والزمن (قبل → بعد / السبب → النتيجة):** البداية على **اليمين** والتحوّل/المآل على **اليسار** (والحق/النور في كفّة الميزان اليمنى ثقافياً «أصحاب اليمين»).
+- **الأدوات العربية والانتقالات:** المصحف يقلب **يسار → يمين** (\`readingDirection="rtl"\`)، الهاتف بمحاذاة يمينية (\`dir="rtl"\`)، وللانزلاق للأمام استخدم \`rtlForwardSlideTransition()\`.
+- **النطاق الآمن المزدوج (عربي RTL + إنجليزي LTR):** أبقِ الشخصيات والأيدي داخل \`x ∈ [176, 904]\` و\`y ∈ [188, 1420]\` لأن أزرار التفاعل في يوتيوب شورتس وتيك توك بالعربية تكون **على اليسار**!
+
+## 3. لماذا هذا الفيديو مختلف عن السابق؟
 - المكان / الإضاءة / توزيع الشخصيات: ...
 
-## 3. توزيع اللقطات وأحجامها (\`Shot Grammar\` — 3 أحجام مختلفة على الأقل!)
-| المشهد | الزمن | الحجم (\`SHOT_PRESETS\`) | المزاج | الحركة / التمثيل الصامت (\`Micro-Acting\`) |
+## 4. توزيع اللقطات وأحجامها (\`Shot Grammar\` — 3 أحجام مختلفة على الأقل!)
+| المشهد | الزمن | الحجم (\`SHOT_PRESETS\`) | المزاج | الاتجاه / الحركة والتمثيل الصامت (\`Micro-Acting\`) |
 |---|---|---|---|---|
-| \`Scene01\` | \`0.00s – ${durationSec.toFixed(2)}s\` | \`wideEstablishing → mediumCloseUp\` | \`${mood}\` | حركة فورية من Frame 0 (\`startSec < 0\`) |
+| \`Scene01\` | \`0.00s – ${durationSec.toFixed(2)}s\` | \`wideEstablishing → mediumHero\` | \`${mood}\` | دخول RTL يمين → يسار من Frame 0 (\`startSec < 0\`) |
 
-## 4. توجيه الخلفيات المطفية (\`bg-01..03.jpg\`)
+## 5. توجيه الخلفيات المطفية (\`bg-01..03.jpg\`)
 > استخدم دائماً \`BRAND_THEME.visualStyle.backdropPromptAnchor\` (أسلوب Gouache / Paper-Cinema مطفي — بلا خشب 3D لامع، بلا بشر، بلا نصوص، بلا رموز HUD).
 
-## 5. فراغ الخاتمة (\`Outro Negative Space\`)
+## 6. فراغ الخاتمة (\`Outro Negative Space\`)
 - \`<SnappyStingOutro mode="luminous-float" anchorYPercent={38} />\` — حافظ على أعلى الكادر (\`y ≈ 25%..48%\`) هادئاً في آخر \`1.00s\`.
 `,
   },
@@ -230,6 +236,7 @@ export const MinimalFloorPlane: React.FC<{ floorY?: number; color?: string }> = 
 import {
   ArchitecturalSkylightShaft,
   CinemaCameraShell,
+  STUDIO_DEFAULTS,
   SculptedSilhouette,
   V3_POSES,
   applyMicroActing,
@@ -256,7 +263,8 @@ export const Scene01Opening: React.FC = () => {
       foregroundDustCount={8}
       filmGrainOpacity={0.055}
       renderScene={({ localSec, rms }) => {
-        const groundY = 1460;
+        // Feet stay cleanly above bottom UI safe line (1920 - 500 = 1420)
+        const groundY = 1400;
         const heroScale = 2.05;
 
         // Genuine shot-size progression: Wide Establishing -> Medium Hero (uses vertical 9:16 frame!)
@@ -268,13 +276,14 @@ export const Scene01Opening: React.FC = () => {
           endSec: 4.5,
         });
 
-        // Frame-0 immediate motion (startSec < 0 so opening frame is already mid-step!)
+        // Frame-0 immediate Arabic RTL forward entry (Right -> Left inside dual-UI safe band x ∈ [176, 904])
+        const rtl = STUDIO_DEFAULTS.rtlVisualFlow;
         const walk = computeWalkLocomotion({
           localSec,
           startSec: -0.35,
           endSec: 2.8,
-          fromX: 290,
-          toX: 540,
+          fromX: rtl.entryX,
+          toX: rtl.centerX,
           scale: heroScale,
           restPose: V3_POSES.handsBehindBackWalk,
         });
@@ -382,7 +391,7 @@ export const ${mainSymbol}: React.FC = () => {
         overflow: 'hidden',
       }}
     >
-      {/* 1. Primary Voiceover (EBU R128 mastered -14.5 LUFS — run \`npm run audio:prep\` to create sermon.wav) */}
+      {/* 1. Primary Voiceover (EBU R128 mastered -14.5 LUFS — run \`node scripts/prepare-v4-audio.mjs\` to create sermon.wav) */}
       <Sequence from={0} durationInFrames={audioDurationFrames}>
         <Audio src={staticFile(audioSrc)} volume={0.96} />
       </Sequence>

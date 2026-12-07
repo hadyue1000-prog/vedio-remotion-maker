@@ -156,6 +156,17 @@ export function lintProject(remotionRoot, slug) {
     },
   ];
 
+  const mainPath = path.join(projDir, 'Main.tsx');
+  if (fs.existsSync(mainPath)) {
+    const mainCode = stripComments(fs.readFileSync(mainPath, 'utf8'));
+    if (!/\bdir\s*=\s*["']rtl["']/.test(mainCode)) {
+      push('warning', 'MISSING_RTL_DIR', mainPath, 1, 'Main.tsx root wrapper should declare `dir="rtl"` for Arabic content.');
+    }
+    if (!/\blang\s*=\s*["']ar["']/.test(mainCode)) {
+      push('warning', 'MISSING_AR_LANG', mainPath, 1, 'Main.tsx root wrapper should declare `lang="ar"` for Arabic content.');
+    }
+  }
+
   for (const file of walkTsFiles(projDir)) {
     const raw = fs.readFileSync(file, 'utf8');
     const code = stripComments(raw);

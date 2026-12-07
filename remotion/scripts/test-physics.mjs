@@ -44,6 +44,8 @@ const entrySource = `
     computeStartleRecoil,
     computeWalkLocomotion,
   } from './src/shared/MotionPhysics.ts';
+  export { STUDIO_DEFAULTS } from './src/shared/brandTheme.ts';
+  export { computeMushafPageTurnX } from './src/shared/LivingArtisanProps.tsx';
   export { computeMaskRevealMetrics } from './src/shared/StudioTransitions.tsx';
   export {
     V3_POSES,
@@ -418,4 +420,56 @@ test('prepare-v4-audio handles negative MP3 silence_start, odd-padded RIFF chunk
   }
   const corr = dot / Math.sqrt(normL * normR);
   assert.ok(corr > 0.72, `Expected strong positive mono-safe correlation (>0.72), got ${corr.toFixed(3)}`);
+});
+
+test('Arabic RTL visual direction: flow constants, Mushaf page flip, diagonalWipe RTL, dual safe zones & RTL obstacle stop', () => {
+  // 1. Canonical RTL flow & dual-UI safe zones (Arabic left buttons + English right buttons)
+  const { safeZones, rtlVisualFlow } = mod.STUDIO_DEFAULTS;
+  assert.equal(safeZones.leftButtonsInset, 176);
+  assert.equal(safeZones.rightButtonsInset, 176);
+  assert.equal(rtlVisualFlow.forwardFacing, -1);
+  assert.ok(rtlVisualFlow.entryX > rtlVisualFlow.centerX && rtlVisualFlow.centerX > rtlVisualFlow.destinationX);
+  assert.ok(rtlVisualFlow.destinationX >= safeZones.centerSafeLeft && rtlVisualFlow.entryX <= safeZones.centerSafeRight);
+
+  // 2. Arabic Mushaf advances by flipping LEFT page (-92) over to RIGHT (+92)
+  assert.ok(mod.computeMushafPageTurnX(0, 'rtl') < -90);
+  assert.ok(Math.abs(mod.computeMushafPageTurnX(0.5, 'rtl')) < 1e-6);
+  assert.ok(mod.computeMushafPageTurnX(1, 'rtl') > 90);
+  assert.ok(mod.computeMushafPageTurnX(0, 'ltr') > 90);
+  assert.ok(mod.computeMushafPageTurnX(1, 'ltr') < -90);
+
+  // 3. diagonalWipe defaults to RTL (sweeps RIGHT 1080 -> LEFT < 0)
+  const rtlStart = mod.computeMaskRevealMetrics(1080, 1920, 0, 50, 46);
+  const rtlMid = mod.computeMaskRevealMetrics(1080, 1920, 0.5, 50, 46);
+  const rtlEnd = mod.computeMaskRevealMetrics(1080, 1920, 1.0, 50, 46);
+  assert.equal(rtlStart.wipeTopX, 1080);
+  assert.ok(rtlMid.wipeTopX < 1080 && rtlMid.wipeTopX > rtlEnd.wipeTopX);
+  assert.ok(rtlEnd.wipeBottomX < 0, 'RTL diagonalWipe should fully clear left edge at eased=1');
+
+  const ltrStart = mod.computeMaskRevealMetrics(1080, 1920, 0, 50, 46, 'ltr');
+  assert.equal(ltrStart.wipeTopX, 0);
+
+  // 4. computeWalkLocomotion walking RTL (Right -> Left) decelerates smoothly at obstacle without clipping
+  const stopEdgeRtl = 500 + 20 + 44; // 564
+  let sawIntermediate = false;
+  let lastBlend = -1;
+  for (let f = 0; f <= 90; f++) {
+    const r = mod.computeWalkLocomotion({
+      localSec: f / 30,
+      startSec: 0,
+      endSec: 4,
+      fromX: 820,
+      toX: 180,
+      scale: 2.0,
+      obstacle: { x: 500, halfWidth: 20, openProgress: 0 },
+    });
+    assert.equal(r.facing, -1);
+    assert.ok(r.x >= stopEdgeRtl - 1e-6, `RTL walk clipped past stopEdge: x=${r.x}`);
+    if (r.x < stopEdgeRtl + 35 && r.x > stopEdgeRtl && r.walkBlend > 0.05 && r.walkBlend < 0.95) {
+      sawIntermediate = true;
+    }
+    lastBlend = r.walkBlend;
+  }
+  assert.equal(lastBlend, 0);
+  assert.ok(sawIntermediate, 'RTL walk should smoothly decelerate before closed obstacle');
 });

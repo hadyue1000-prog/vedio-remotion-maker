@@ -565,6 +565,12 @@ export interface SculptedOpenMushafProps {
   scale?: number;
   /** `0..1` gentle page-turning sweep animation */
   pageTurn?: number;
+  /**
+   * Book reading & page-turn direction:
+   * - `'rtl'` (default — Arabic Mushaf): forward turn lifts the **left** page (`-92`) over to the **right** (`+92`).
+   * - `'ltr'`: forward turn lifts the right page (`+92`) over to the left (`-92`).
+   */
+  readingDirection?: 'rtl' | 'ltr';
   /** `0..1` warm serene radiance rising from the open pages */
   glowIntensity?: number;
   showStand?: boolean;
@@ -572,11 +578,26 @@ export interface SculptedOpenMushafProps {
   frame?: number;
 }
 
+/**
+ * Pure geometry helper for Mushaf/book page-turning leaf X tip.
+ * In an Arabic RTL Mushaf, advancing to the next page sweeps LEFT (`-leafSpan`) -> RIGHT (`+leafSpan`).
+ */
+export function computeMushafPageTurnX(
+  pageTurn: number,
+  readingDirection: 'rtl' | 'ltr' = 'rtl',
+  leafSpan = 92
+): number {
+  const turn = clamp(pageTurn, 0, 1);
+  const sign = readingDirection === 'ltr' ? 1 : -1;
+  return sign * Math.cos(Math.PI * turn) * leafSpan;
+}
+
 export const SculptedOpenMushaf: React.FC<SculptedOpenMushafProps> = ({
   x,
   y,
   scale = 1,
   pageTurn = 0,
+  readingDirection = 'rtl',
   glowIntensity = 0.85,
   showStand = true,
   timeSec,
@@ -586,7 +607,7 @@ export const SculptedOpenMushaf: React.FC<SculptedOpenMushafProps> = ({
   const tSec = timeSec !== undefined ? timeSec : frame / 60;
   const turn = clamp(pageTurn, 0, 1);
   const turnAng = Math.PI * turn;
-  const leafTipX = Math.cos(turnAng) * 92;
+  const leafTipX = computeMushafPageTurnX(turn, readingDirection, 92);
   const leafLiftY = -Math.sin(turnAng) * 44;
 
   return (

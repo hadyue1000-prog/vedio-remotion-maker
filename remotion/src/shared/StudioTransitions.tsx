@@ -189,19 +189,23 @@ export type MaskRevealTransitionProps = {
   originX?: number;
   originY?: number;
   ringColor?: string;
+  /** Sweep direction for `diagonalWipe`: `'rtl'` (default, Right -> Left for Arabic cinema) or `'ltr'` */
+  direction?: 'rtl' | 'ltr';
 };
 
 /**
  * Pure geometry helper guaranteeing the SVG glowing border aligns 1:1 with CSS `clip-path` `%` rules:
  * - CSS `circle(r%)` reference length is `hypot(w, h) / sqrt(2)` (1557.24px on 1080x1920)
  * - CSS `polygon(x% y%)` resolves X against `width` and Y against `height`
+ * - `diagonalWipe` defaults to `'rtl'` (sweeps RIGHT `100%` -> LEFT `0%` matching Arabic visual flow)
  */
 export function computeMaskRevealMetrics(
   width: number,
   height: number,
   eased: number,
   originX = 50,
-  originY = 46
+  originY = 46,
+  direction: 'rtl' | 'ltr' = 'rtl'
 ) {
   const cx = (originX / 100) * width;
   const cy = (originY / 100) * height;
@@ -214,8 +218,10 @@ export function computeMaskRevealMetrics(
   const diamondDyPx = height * (diamondPct / 100);
 
   const wipePct = eased * 145;
-  const wipeTopX = width * (wipePct / 100);
-  const wipeBottomX = width * ((wipePct - 35) / 100);
+  const wipeTopPct = direction === 'ltr' ? wipePct : 100 - wipePct;
+  const wipeBottomPct = direction === 'ltr' ? wipePct - 35 : 100 - (wipePct - 35);
+  const wipeTopX = width * (wipeTopPct / 100);
+  const wipeBottomX = width * (wipeBottomPct / 100);
 
   return {
     cx,
@@ -226,6 +232,8 @@ export function computeMaskRevealMetrics(
     diamondDxPx,
     diamondDyPx,
     wipePct,
+    wipeTopPct,
+    wipeBottomPct,
     wipeTopX,
     wipeBottomX,
   };
@@ -244,7 +252,7 @@ const MaskRevealComponent: React.FC<TransitionPresentationComponentProps<MaskRev
   if (presentationProgress >= 0.999) {
     return presentationDirection === 'entering' ? <AbsoluteFill>{children}</AbsoluteFill> : null;
   }
-  const { shape, originX = 50, originY = 46, ringColor = '#FFD678' } = passedProps;
+  const { shape, originX = 50, originY = 46, ringColor = '#FFD678', direction = 'rtl' } = passedProps;
   const eased = Easing.inOut(Easing.cubic)(presentationProgress);
   const isEntering = presentationDirection === 'entering';
 
@@ -258,15 +266,17 @@ const MaskRevealComponent: React.FC<TransitionPresentationComponentProps<MaskRev
     );
   }
 
-  const m = computeMaskRevealMetrics(width, height, eased, originX, originY);
+  const m = computeMaskRevealMetrics(width, height, eased, originX, originY, direction);
 
   let clipPath = 'none';
   if (shape === 'iris') {
     clipPath = `circle(${m.irisPct.toFixed(2)}% at ${originX}% ${originY}%)`;
   } else if (shape === 'diamond') {
     clipPath = `polygon(${originX}% ${(originY - m.diamondPct).toFixed(2)}%, ${(originX + m.diamondPct).toFixed(2)}% ${originY}%, ${originX}% ${(originY + m.diamondPct).toFixed(2)}%, ${(originX - m.diamondPct).toFixed(2)}% ${originY}%)`;
+  } else if (direction === 'ltr') {
+    clipPath = `polygon(0% 0%, ${m.wipeTopPct.toFixed(2)}% 0%, ${m.wipeBottomPct.toFixed(2)}% 100%, 0% 100%)`;
   } else {
-    clipPath = `polygon(0% 0%, ${m.wipePct.toFixed(2)}% 0%, ${(m.wipePct - 35).toFixed(2)}% 100%, 0% 100%)`;
+    clipPath = `polygon(${m.wipeTopPct.toFixed(2)}% 0%, 100% 0%, 100% 100%, ${m.wipeBottomPct.toFixed(2)}% 100%)`;
   }
 
   const ringOpacity = Math.sin(presentationProgress * Math.PI) * 0.9;
@@ -767,6 +777,19 @@ export const softPushSlideTransition = (
   component: SoftPushSlideComponent,
   props,
 });
+
+/**
+ * Arabic RTL forward scene slide: next scene enters from the LEFT pushing the current scene RIGHT
+ * (mirrors turning an Arabic book page / camera tracking Right -> Left progression).
+ */
+export const rtlForwardSlideTransition = (props: { accentColor?: string } = {}): TransitionPresentation<SoftPushSlideProps> =>
+  softPushSlideTransition({ direction: 'right', accentColor: props.accentColor });
+
+/**
+ * Arabic RTL return / flashback slide: previous/memory scene enters from the RIGHT pushing current scene LEFT.
+ */
+export const rtlBackSlideTransition = (props: { accentColor?: string } = {}): TransitionPresentation<SoftPushSlideProps> =>
+  softPushSlideTransition({ direction: 'left', accentColor: props.accentColor });
 
 /* 10. IRIS SILHOUETTE — Clean pixel-exact circular aperture reveal (1× mount, zero blur) */
 export const irisSilhouetteTransition = (props: {

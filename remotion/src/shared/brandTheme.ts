@@ -19,15 +19,41 @@ export const STUDIO_DEFAULTS = {
   defaultTransitionFrames: 10, // 0.33s @ 30fps
   /** Pattern Interrupt Law: camera must never remain static longer than 3.0 seconds */
   maxStaticCameraSec: 3.0,
-  /** YouTube Shorts / Instagram Reels / TikTok Safe Zones (1080x1920) — v10 calibrated clearance */
+  /** YouTube Shorts / Instagram Reels / TikTok Safe Zones (1080x1920) — v10 calibrated for BOTH Arabic RTL & English LTR UI */
   safeZones: {
     topWatermarkTop: 188,
     topWatermarkRight: 48,
     upperThirdTop: 260,
     upperThirdBottom: 620,
+    /** Arabic RTL Shorts & TikTok place engagement buttons (Like/Comment/Share) on the LEFT */
+    leftButtonsInset: 176,
+    /** English LTR Shorts & Reels place engagement buttons on the RIGHT */
     rightButtonsInset: 176,
+    /** Central horizontal band guaranteed free of side buttons on both Arabic RTL & English LTR devices */
+    centerSafeLeft: 176,
+    centerSafeRight: 904,
     leftMargin: 64,
     bottomUiInset: 500,
+  },
+  /**
+   * Canonical Arabic RTL Visual Storytelling Flow (1080×1920):
+   * - Right = start / entry / past / current state / "before" / virtue pan («أصحاب اليمين»)
+   * - Left  = progress / goal / future / transformation / "after"
+   * All horizontal anchors sit cleanly inside the dual-UI safe band (`x ∈ [176, 904]`).
+   */
+  rtlVisualFlow: {
+    /** Natural forward progression walk in Arabic cinema: Right -> Left */
+    forwardFacing: -1 as -1,
+    /** Return / hesitation / flashback / walking against the crowd: Left -> Right */
+    returnFacing: 1 as 1,
+    entryX: 780,
+    centerX: 540,
+    destinationX: 300,
+    beforeX: 720,
+    afterX: 360,
+    speakerX: 700,
+    listenerX: 380,
+    virtueScaleSide: 'right' as const,
   },
   /** Modern clear Arabic typography stack (zero network latency, supports full Tashkeel diacritics) */
   typography: {

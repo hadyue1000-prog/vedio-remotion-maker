@@ -73,7 +73,8 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
       extrapolateRight: 'clamp',
     }) * logoScale;
 
-  const sweepX = interpolate(tSec, [0.1, Math.min(0.68, totalSec * 0.68)], [-125, 145], {
+  // Arabic RTL specular glint sweeps RIGHT -> LEFT across «سبيل» (س → ب → ي → ل)
+  const sweepX = interpolate(tSec, [0.1, Math.min(0.68, totalSec * 0.68)], [145, -125], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -242,7 +243,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
               style={{
                 position: 'absolute',
                 inset: -24,
-                transform: `translateX(${sweepX.toFixed(1)}%) skewX(-20deg)`,
+                transform: `translateX(${sweepX.toFixed(1)}%) skewX(20deg)`,
                 background:
                   'linear-gradient(90deg, transparent 0%, rgba(255, 246, 218, 0.48) 50%, transparent 100%)',
               }}

@@ -10,13 +10,16 @@ export interface TopCornerSignatureProps {
   logoHeight?: number;
   /** Clean small watermark opacity (default `0.78`) */
   watermarkOpacity?: number;
-  /** Subtle visual progress thread along top-left */
+  /** Subtle visual progress thread along opposite top corner (fills Right -> Left in RTL) */
   showProgressThread?: boolean;
+  /** Corner for the «سبيل» emblem (`'right'` default matches Arabic RTL primary eye anchor) */
+  logoSide?: 'right' | 'left';
 }
 
 /**
- * Sabeel v10.0 Clean Top-Right Channel Watermark
- * - Calibrated for YouTube Shorts / Instagram Reels / TikTok top-right chrome (`top=188`, `right=48`)
+ * Sabeel v10.0 Clean Arabic RTL Top-Right Channel Watermark
+ * - Calibrated for YouTube Shorts / Instagram Reels / TikTok top chrome (`top=188`, `right=48`)
+ * - Progress thread fills Right -> Left with bright `#FFF2CF` leading edge on the left (`270deg`)
  * - Instant Frame-0 presence with unconstrained soft drop-shadow (`overflow: 'visible'`)
  * - Fades out smoothly as `<SnappyStingOutro />` enters
  */
@@ -26,6 +29,7 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
   logoHeight = 60,
   watermarkOpacity = 0.78,
   showProgressThread = true,
+  logoSide = 'right',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -55,6 +59,7 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
         right: STUDIO_DEFAULTS.safeZones.topWatermarkRight,
         zIndex: 45,
         display: 'flex',
+        flexDirection: logoSide === 'left' ? 'row-reverse' : 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         pointerEvents: 'none',
@@ -62,7 +67,7 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
         opacity,
       }}
     >
-      {/* Clean Sabeel emblem watermark on Top-Right with unconstrained soft shadow */}
+      {/* Clean Sabeel emblem watermark (Top-Right default matches Arabic RTL reading start) */}
       <div style={{ position: 'relative', overflow: 'visible', padding: 6 }}>
         <Img
           src={BRAND_THEME.assets.logoPath}
@@ -79,6 +84,7 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
 
       {showProgressThread && (
         <div
+          dir="rtl"
           style={{
             width: 136,
             height: 4,
@@ -86,6 +92,8 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
             backgroundColor: 'rgba(246, 241, 234, 0.24)',
             border: '1px solid rgba(230, 201, 168, 0.16)',
             overflow: 'hidden',
+            display: 'flex',
+            justifyContent: 'flex-start',
             boxShadow: '0 2px 10px rgba(0, 0, 0, 0.6)',
           }}
         >
@@ -93,7 +101,8 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
             style={{
               width: `${progressPct.toFixed(2)}%`,
               height: '100%',
-              background: `linear-gradient(90deg, ${BRAND_THEME.colors.primary}, ${BRAND_THEME.colors.accentGold}, #FFF2CF)`,
+              // 270deg (to left) puts the luminous #FFF2CF leading tip on the growing LEFT edge in Arabic RTL
+              background: `linear-gradient(270deg, ${BRAND_THEME.colors.primary}, ${BRAND_THEME.colors.accentGold}, #FFF2CF)`,
               borderRadius: 99,
             }}
           />

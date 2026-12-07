@@ -153,6 +153,8 @@ export interface GlowingSmartphoneProps {
   glowFacing?: 1 | -1;
   /** Color of screen light (`#64B5FF` cold night blue, `#FF6B63` temptation crimson) */
   screenColor?: string;
+  /** Abstract social feed layout alignment (`'rtl'` default: right-aligned bars + left heart dot for Arabic apps) */
+  dir?: 'rtl' | 'ltr';
   timeSec?: number;
   frame?: number;
 }
@@ -166,6 +168,7 @@ export const GlowingSmartphone: React.FC<GlowingSmartphoneProps> = ({
   screenGlow = 1,
   glowFacing = -1,
   screenColor = '#64B5FF',
+  dir = 'rtl',
   timeSec,
   frame = 0,
 }) => {
@@ -267,17 +270,18 @@ export const GlowingSmartphone: React.FC<GlowingSmartphoneProps> = ({
       <rect x="-18" y="-36" width="36" height="72" rx="7" fill="#181A20" stroke="#6E788A" strokeWidth="2.2" />
       <rect x="-15" y="-32" width="30" height="64" rx="4" fill={g > 0.05 ? '#1B2D4A' : '#0D0E12'} />
 
-      {/* Abstract scrolling vertical social feed blocks (100% ZERO text!) */}
+      {/* Abstract scrolling vertical social feed blocks (100% ZERO text, Arabic RTL aligned by default!) */}
       {g > 0.08 && (
         <g clipPath={`url(#ph-screen-${uid})`} opacity={g}>
           {[0, 1, 2, 3].map((idx) => {
             const cy = -36 + idx * 32 - (scrollOffset % 32);
+            const isRtl = dir !== 'ltr';
             return (
               <g key={idx}>
                 <rect x="-12" y={cy} width="24" height="17" rx="2.5" fill={screenColor} opacity="0.58" />
-                <rect x="-12" y={cy + 20} width="16" height="3" rx="1.5" fill="#E6F4FF" opacity="0.72" />
-                <rect x="-12" y={cy + 25} width="10" height="2.4" rx="1.2" fill="#A6CEF0" opacity="0.52" />
-                <circle cx="9" cy={cy + 22} r="2.2" fill="#FF5D66" opacity="0.88" />
+                <rect x={isRtl ? -4 : -12} y={cy + 20} width="16" height="3" rx="1.5" fill="#E6F4FF" opacity="0.72" />
+                <rect x={isRtl ? 2 : -12} y={cy + 25} width="10" height="2.4" rx="1.2" fill="#A6CEF0" opacity="0.52" />
+                <circle cx={isRtl ? -9 : 9} cy={cy + 22} r="2.2" fill="#FF5D66" opacity="0.88" />
               </g>
             );
           })}
@@ -598,6 +602,8 @@ export interface LockedRoomDoorProps {
   lockProgress?: number;
   /** Hallway warm light intensity peeking from beneath the door `0..1` */
   underLight?: number;
+  /** Which side of the door leaf carries the lever handle & deadbolt (`'right'` default, `'left'` for right-wall RTL staging) */
+  handleSide?: 'right' | 'left';
 }
 
 export const LockedRoomDoor: React.FC<LockedRoomDoorProps> = ({
@@ -607,6 +613,7 @@ export const LockedRoomDoor: React.FC<LockedRoomDoorProps> = ({
   height = 540,
   lockProgress = 1,
   underLight = 0.75,
+  handleSide = 'right',
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const halfW = width / 2;
@@ -638,7 +645,9 @@ export const LockedRoomDoor: React.FC<LockedRoomDoorProps> = ({
       <rect x={-halfW + 24} y={-height * 0.44} width={width - 48} height={height * 0.36} rx="4" fill="#211712" stroke="#5C412E" strokeWidth="2" />
 
       {/* Brass lever handle & deadbolt lock thumb-turn */}
-      <g transform={`translate(${halfW - 34}, ${-height * 0.48})`}>
+      <g
+        transform={`translate(${handleSide === 'left' ? -halfW + 34 : halfW - 34}, ${-height * 0.48}) scale(${handleSide === 'left' ? -1 : 1}, 1)`}
+      >
         <rect x="-10" y="-44" width="20" height="80" rx="6" fill="#8C643E" stroke="#E6C9A8" strokeWidth="1.5" />
         {/* Lever handle */}
         <path d="M 0 12 L -28 12" stroke="#FFE08A" strokeWidth="7" strokeLinecap="round" />
@@ -666,6 +675,8 @@ export interface ModernWindowBlindsProps {
   width?: number;
   height?: number;
   mode?: 'nightRain' | 'dawnRays';
+  /** Direction the diagonal light shaft spills across the room (`'right'` default, `'left'` for right-wall RTL light flow) */
+  beamSide?: 'right' | 'left';
   timeSec?: number;
   frame?: number;
 }
@@ -676,6 +687,7 @@ export const ModernWindowBlinds: React.FC<ModernWindowBlindsProps> = ({
   width = 300,
   height = 380,
   mode = 'nightRain',
+  beamSide = 'right',
   timeSec,
   frame = 0,
 }) => {
@@ -684,6 +696,7 @@ export const ModernWindowBlinds: React.FC<ModernWindowBlindsProps> = ({
   const isDawn = mode === 'dawnRays';
   const halfW = width / 2;
   const halfH = height / 2;
+  const beamLeft = beamSide === 'left';
 
   return (
     <g transform={`translate(${x}, ${y})`}>
@@ -693,7 +706,7 @@ export const ModernWindowBlinds: React.FC<ModernWindowBlindsProps> = ({
           <stop offset="60%" stopColor={isDawn ? '#F0AE68' : '#192944'} />
           <stop offset="100%" stopColor={isDawn ? '#D48A5A' : '#101826'} />
         </linearGradient>
-        <linearGradient id={`wb-ray-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`wb-ray-${uid}`} x1={beamLeft ? '100%' : '0%'} y1="0%" x2={beamLeft ? '0%' : '100%'} y2="100%">
           <stop offset="0%" stopColor={isDawn ? '#FFF5CC' : '#8CB6F0'} stopOpacity={isDawn ? 0.34 : 0.16} />
           <stop offset="100%" stopColor={isDawn ? '#FFE08A' : '#8CB6F0'} stopOpacity="0" />
         </linearGradient>
@@ -704,7 +717,11 @@ export const ModernWindowBlinds: React.FC<ModernWindowBlindsProps> = ({
 
       {/* Diagonal light beam streaming into the room from the window */}
       <polygon
-        points={`${-halfW},${-halfH} ${halfW},${-halfH} ${halfW + 320},${halfH + 420} ${-halfW + 160},${halfH + 420}`}
+        points={
+          beamLeft
+            ? `${-halfW},${-halfH} ${halfW},${-halfH} ${halfW - 160},${halfH + 420} ${-halfW - 320},${halfH + 420}`
+            : `${-halfW},${-halfH} ${halfW},${-halfH} ${halfW + 320},${halfH + 420} ${-halfW + 160},${halfH + 420}`
+        }
         fill={`url(#wb-ray-${uid})`}
       />
 
@@ -765,6 +782,8 @@ export interface PrayerMatSanctuaryProps {
   /** Warm serenity light bathing the prayer rug `0..1` */
   glow?: number;
   color?: string;
+  /** Direction the Mihrab arch points (`1` = right, `-1` = left for Arabic RTL forward-facing prayer) */
+  facing?: 1 | -1;
 }
 
 export const PrayerMatSanctuary: React.FC<PrayerMatSanctuaryProps> = ({
@@ -773,11 +792,12 @@ export const PrayerMatSanctuary: React.FC<PrayerMatSanctuaryProps> = ({
   scale = 1,
   glow = 0.65,
   color = '#244A3E',
+  facing = 1,
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
 
   return (
-    <g transform={`translate(${x}, ${groundY}) scale(${scale})`}>
+    <g transform={`translate(${x}, ${groundY}) scale(${(facing * scale).toFixed(3)}, ${scale.toFixed(3)})`}>
       <defs>
         <radialGradient id={`pm-glow-${uid}`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#FFE6A8" stopOpacity={0.38 * glow} />

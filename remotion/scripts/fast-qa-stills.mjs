@@ -10,7 +10,7 @@
  *  - Guaranteed cleanup of temp bundle (`serveUrl`), staged junctions & entry file.
  *
  * Usage:
- *   node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,f3,...> [--scale=0.65] [--safezones] [--input-slug=<dir>] [--full-root]
+ *   node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,f3,...> [--scale=0.65] [--safezones] [--ui-dir=both|rtl|ltr] [--input-slug=<dir>] [--full-root]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +35,7 @@ const [compId, outDirRaw, framesRaw] = positional;
 
 if (!compId || !outDirRaw || !framesRaw || args.includes('--help') || args.includes('-h')) {
   console.log(
-    'Usage: node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,...> [--scale=0.65] [--safezones] [--input-slug=<dir>] [--full-root]'
+    'Usage: node scripts/fast-qa-stills.mjs <composition-id> <output-dir> <f1,f2,...> [--scale=0.65] [--safezones] [--ui-dir=both|rtl|ltr] [--input-slug=<dir>] [--full-root]'
   );
   process.exit(compId ? 0 : 1);
 }
@@ -45,6 +45,9 @@ const scale = scaleArg ? Math.max(0.2, Math.min(2, Number(scaleArg.slice('--scal
 const inputSlugArg = args.find((a) => a.startsWith('--input-slug='));
 const explicitInputSlug = inputSlugArg ? inputSlugArg.slice('--input-slug='.length).trim() : undefined;
 const emitSafeZones = args.includes('--safezones');
+const uiDirArg = args.find((a) => a.startsWith('--ui-dir='));
+const uiDirRaw = uiDirArg ? uiDirArg.slice('--ui-dir='.length).trim().toLowerCase() : 'both';
+const uiDir = uiDirRaw === 'rtl' || uiDirRaw === 'ltr' ? uiDirRaw : 'both';
 const useFullRoot = args.includes('--full-root');
 
 const outDir = path.resolve(outDirRaw);
@@ -60,10 +63,11 @@ const frames = framesRaw
  * & vertical rule-of-thirds composition guides matching `STUDIO_DEFAULTS.safeZones` (1080x1920):
  *  - Top bar / Dynamic Island / Search & 3-dots: y = 0..180 (safe logo starts y = 188)
  *  - Bottom description + channel pill + subscribe + audio: y = 1420..1920 (`bottomUiInset = 500`)
- *  - Right action button stack (Like/Comment/Share/Remix): x = 904..1080, y = 780..1420 (`rightButtonsInset = 176`)
- *  - Left margin guide: x = 0..64 (`leftMargin = 64`)
+ *  - LEFT action button stack (Arabic RTL Shorts & TikTok UI!): x = 0..176, y = 780..1420 (`leftButtonsInset = 176`)
+ *  - RIGHT action button stack (English LTR Shorts & Reels UI): x = 904..1080, y = 780..1420 (`rightButtonsInset = 176`)
+ *  - Outer vertical margin lines at x = 64 & x = 1016
  */
-function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale) {
+function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale, mode = 'both') {
   const s = (v) => Math.max(1, Math.round(v * imgScale));
   const w = Math.round(width * imgScale);
   const h = Math.round(height * imgScale);
@@ -71,33 +75,51 @@ function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale) {
   const topSafeLine = s(188);
   const bottomInset = s(500);
   const bottomY = Math.max(0, h - bottomInset);
-  const rightInset = s(176);
-  const rightX = Math.max(0, w - rightInset);
-  const rightBtnTop = s(780);
-  const leftMargin = s(64);
+  const leftBtnInset = s(176);
+  const rightBtnInset = s(176);
+  const rightX = Math.max(0, w - rightBtnInset);
+  const btnTop = s(780);
+  const btnHeight = Math.max(1, bottomY - btnTop);
+  const outerMargin = s(64);
   const third1 = Math.round(h / 3);
   const third2 = Math.round((h * 2) / 3);
   const midX = Math.round(w / 2);
 
-  const vf = [
-    // Top platform chrome mask (crimson-amber)
+  const filters = [
+    // Top platform chrome mask (crimson)
     `drawbox=x=0:y=0:w=${w}:h=${topDead}:color=0xD9302A@0.26:t=fill`,
     `drawbox=x=0:y=${topSafeLine}:w=${w}:h=2:color=0x4EC99B@0.78:t=fill`,
-    // Bottom UI dead zone (description / subscribe / audio pill)
+    // Bottom UI dead zone (description / subscribe / audio pill — RTL & LTR)
     `drawbox=x=0:y=${bottomY}:w=${w}:h=${bottomInset}:color=0xD9302A@0.30:t=fill`,
     `drawbox=x=0:y=${bottomY}:w=${w}:h=2:color=0xFF6B63@0.85:t=fill`,
-    // Right engagement buttons column
-    `drawbox=x=${rightX}:y=${rightBtnTop}:w=${rightInset}:h=${Math.max(1, bottomY - rightBtnTop)}:color=0xE67E22@0.26:t=fill`,
-    `drawbox=x=${rightX}:y=${rightBtnTop}:w=2:h=${Math.max(1, bottomY - rightBtnTop)}:color=0xFFD678@0.72:t=fill`,
-    // Left safety margin line
-    `drawbox=x=${leftMargin}:y=${topSafeLine}:w=1:h=${Math.max(1, bottomY - topSafeLine)}:color=0x4EC99B@0.42:t=fill`,
+  ];
+
+  // Primary Arabic RTL engagement buttons column (LEFT side in Arabic Shorts & TikTok!)
+  if (mode === 'rtl' || mode === 'both') {
+    filters.push(
+      `drawbox=x=0:y=${btnTop}:w=${leftBtnInset}:h=${btnHeight}:color=0xE67E22@0.28:t=fill`,
+      `drawbox=x=${leftBtnInset}:y=${btnTop}:w=2:h=${btnHeight}:color=0xFFD678@0.78:t=fill`
+    );
+  }
+  // English LTR / mixed Reels engagement buttons column (RIGHT side)
+  if (mode === 'ltr' || mode === 'both') {
+    filters.push(
+      `drawbox=x=${rightX}:y=${btnTop}:w=${rightBtnInset}:h=${btnHeight}:color=0xE67E22@${mode === 'both' ? '0.20' : '0.28'}:t=fill`,
+      `drawbox=x=${rightX}:y=${btnTop}:w=2:h=${btnHeight}:color=0xFFD678@0.68:t=fill`
+    );
+  }
+
+  filters.push(
+    // Symmetric outer margin guides (x = 64 & x = 1016)
+    `drawbox=x=${outerMargin}:y=${topSafeLine}:w=1:h=${Math.max(1, bottomY - topSafeLine)}:color=0x4EC99B@0.38:t=fill`,
+    `drawbox=x=${Math.max(0, w - outerMargin)}:y=${topSafeLine}:w=1:h=${Math.max(1, bottomY - topSafeLine)}:color=0x4EC99B@0.38:t=fill`,
     // Rule-of-thirds & vertical center guides
     `drawbox=x=0:y=${third1}:w=${w}:h=1:color=0xFFFFFF@0.22:t=fill`,
     `drawbox=x=0:y=${third2}:w=${w}:h=1:color=0xFFFFFF@0.22:t=fill`,
-    `drawbox=x=${midX}:y=0:w=1:h=${h}:color=0xFFFFFF@0.18:t=fill`,
-  ].join(',');
+    `drawbox=x=${midX}:y=0:w=1:h=${h}:color=0xFFFFFF@0.18:t=fill`
+  );
 
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', srcImg, '-vf', vf, '-q:v', '3', destImg], {
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', srcImg, '-vf', filters.join(','), '-q:v', '3', destImg], {
     stdio: 'inherit',
   });
 }
@@ -133,7 +155,7 @@ try {
     });
 
     console.log(
-      `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? 'ON' : 'off'}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
+      `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? `ON:${uiDir}` : 'off'}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
     );
 
     for (const frame of frames) {
@@ -153,8 +175,8 @@ try {
       });
       if (emitSafeZones) {
         const szFile = path.join(outDir, `${baseName}-safezones.jpg`);
-        renderSafeZoneOverlay(file, szFile, composition.width, composition.height, scale);
-        console.log(`  + ${baseName}.jpg  (+ ${baseName}-safezones.jpg)`);
+        renderSafeZoneOverlay(file, szFile, composition.width, composition.height, scale, uiDir);
+        console.log(`  + ${baseName}.jpg  (+ ${baseName}-safezones.jpg [${uiDir}])`);
       } else {
         console.log(`  + ${baseName}.jpg`);
       }
