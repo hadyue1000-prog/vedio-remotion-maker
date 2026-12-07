@@ -1,0 +1,33 @@
+Sabeel Studio v7.0 — Shared Real CC0 Studio Transitions, UI & Micro-Foley Pack (`public/sfx/studio/`)
+All 24 WAV files are 48 kHz 16-bit Stereo PCM converted from verified CC0 1.0 sources:
+
+=== Core 16 Studio SFX ===
+- whip-pan.wav      : Quick Woosh — florianreichelt (Freesound #683101, CC0 1.0)
+- slice-chop.wav    : Fast Simple Chop — dave.des (Freesound #127197, CC0 1.0)
+- swipe.wav         : Swipe — LilMati (Freesound #702773, CC0 1.0)
+- swoosh-short.wav  : Swoosh v2 — migoreng1 (Freesound #786514, CC0 1.0)
+- zoom-through.wav  : Woosh — florianreichelt (Freesound #683096, CC0 1.0)
+- glitch-trans.wav  : Cyberpunk Glitch Hologram Transition — brktkrgll (Freesound #856168, CC0 1.0)
+- riser.wav         : Cinematic Riser #3 subtle (Bundled kit, CC0 1.0)
+- impact-deep.wav   : Cinematic Impact — Freesound #177242 (CC0 1.0)
+- impact-hit.wav    : Dramatic Hit — qubodup (Freesound #222517, CC0 1.0)
+- impact-soft.wav   : soft_impact3 — peoplearehappy (Bundled kit, CC0 1.0)
+- click.wav         : Classic Click — adh.dreaming (Bundled kit, CC0 1.0)
+- pop.wav           : POP SFX Neutral — ethernel0 (Bundled kit, CC0 1.0)
+- ding.wav          : Soft Notifications Bell Ding — LegitCheese (Freesound #571513, CC0 1.0)
+- tick.wav          : Click / Tick — Squirrel_404 (Bundled kit, CC0 1.0)
+- rewind-erase.wav  : VHS Rewind Forward and Eject — lucaslima (Freesound #339521, CC0 1.0)
+- typing.wav        : Digital Typing — Sky_Motion (Freesound #416777, CC0 1.0)
+
+=== v7.0 Added Contemporary & Organic Micro-Foley (8 new files) ===
+- phone-notify.wav  : Lil Pip — Freesound #634690 (CC0 1.0)
+- phone-scroll.wav  : Interface Scroll 001 — Kenney.nl (CC0 1.0)
+- glass-chime.wav   : Interface Glass 001 — Kenney.nl (CC0 1.0)
+- water-drop.wav    : Plop / Water Drop — Freesound #447910 (CC0 1.0)
+- cloth-whoosh.wav  : Soft Quiet Whoosh — Freesound #816262 (CC0 1.0)
+- switch-click.wav  : Interface Toggle 001 — Kenney.nl (CC0 1.0)
+- heavy-thud.wav    : Impact Punch Heavy 000 — Kenney.nl (CC0 1.0)
+- short-riser.wav   : Short Riser — syntheffects (Freesound #685256, CC0 1.0)
+
+=== v8.0 Halal Silky Logo Reveal (`public/sfx/halal/`) ===
+- logo-silk-bloom.wav : Custom Sabeel Studio 100% Instrument-Free Velvet Air & Silk Bloom (48kHz Stereo, -21 LUFS / -8 dBFS peak) — replaces harsh bell ding + impact in SnappyStingOutro

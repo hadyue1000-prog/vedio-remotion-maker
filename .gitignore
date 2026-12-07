@@ -13,11 +13,16 @@ pnpm-debug.log*
 .npm/
 
 # --- Remotion build caches & rendered video outputs ---
+.cache/
+remotion/.cache/
 remotion/.remotion/
 remotion/build/
 remotion/dist/
 .vite/
 remotion/out/*
+remotion/out/.raw-*.mp4
+remotion/out/.cache-hybrid-*/
+remotion/out/.tmp-hybrid-*/
 !remotion/out/.gitkeep
 *.mp4
 *.mov
@@ -41,6 +46,7 @@ remotion/public/inputs/**
 *.flac
 *.wav
 !remotion/public/sfx/*.wav
+!remotion/public/sfx/**/*.wav
 
 # --- Installed agent skills (tracked via skills-lock.json) ---
 .agents/skills/

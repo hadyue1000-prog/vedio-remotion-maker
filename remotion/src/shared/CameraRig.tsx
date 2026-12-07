@@ -32,7 +32,8 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   style,
 }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames, width, height } = useVideoConfig();
+  const { durationInFrames, width, height, fps } = useVideoConfig();
+  const f60 = (frame / Math.max(1, fps)) * 60;
 
   const safeDuration = Math.max(2, durationInFrames);
   const scale = interpolate(frame, [0, safeDuration], [zoomFrom, zoomTo], {
@@ -40,25 +41,20 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     extrapolateRight: 'clamp',
   });
 
-  // Gentle organic 3D perspective camera drift so canvas stays continuously alive
-  const t = frame * 0.024 + driftPhaseOffset;
+  const t = f60 * 0.024 + driftPhaseOffset;
   const rotateX = Math.sin(t) * 1.15 * tiltStrength;
   const rotateY = Math.cos(t * 0.78) * 1.35 * tiltStrength;
   const panX = Math.sin(t * 0.65) * 7 * tiltStrength;
   const panY = Math.cos(t * 0.55) * 5 * tiltStrength;
 
-  // Breathing ambient glow modulation
-  const glowPulse = 0.5 + 0.5 * Math.sin(frame * 0.045 + driftPhaseOffset);
+  const glowPulse = 0.5 + 0.5 * Math.sin(f60 * 0.045 + driftPhaseOffset);
   const glowScale = 0.94 + glowPulse * 0.14;
-  const dashOffset = -(frame * 0.75);
+  const dashOffset = -(f60 * 0.75);
 
   const isDark = theme === 'dark';
   const baseBg = isDark
     ? BRAND_THEME.colors.backgroundDark
     : BRAND_THEME.colors.backgroundLight;
-  const textColor = isDark
-    ? BRAND_THEME.colors.textPrimaryDark
-    : BRAND_THEME.colors.textPrimaryLight;
   const gridStroke = isDark ? 'rgba(186, 133, 94, 0.14)' : 'rgba(186, 133, 94, 0.18)';
   const accentStroke = isDark ? 'rgba(230, 201, 168, 0.16)' : 'rgba(186, 133, 94, 0.22)';
 
@@ -68,16 +64,11 @@ export const CameraRig: React.FC<CameraRigProps> = ({
       lang={BRAND_THEME.lang}
       style={{
         backgroundColor: baseBg,
-        color: textColor,
-        fontFamily: BRAND_THEME.fonts.bodyFont,
         overflow: 'hidden',
         perspective: 1200,
         ...style,
       }}
     >
-      {/* Google Fonts stylesheet (no heavy @remotion/google-fonts package) */}
-      <link rel="stylesheet" href={BRAND_THEME.fonts.googleFontsUrl} />
-
       {/* Breathing ambient bronze / champagne radial glow */}
       <AbsoluteFill style={{ pointerEvents: 'none' }}>
         <div
@@ -124,9 +115,8 @@ export const CameraRig: React.FC<CameraRigProps> = ({
                 width="160"
                 height="160"
                 patternUnits="userSpaceOnUse"
-                patternTransform={`translate(${(frame * 0.22) % 160} ${(frame * 0.14) % 160})`}
+                patternTransform={`translate(${(f60 * 0.22) % 160} ${(f60 * 0.14) % 160})`}
               >
-                {/* Octagonal Islamic lattice tile */}
                 <path
                   d="M80 8 L152 80 L80 152 L8 80 Z"
                   fill="none"
@@ -179,18 +169,17 @@ export const CameraRig: React.FC<CameraRigProps> = ({
         }}
       />
 
-      {/* Subtle optional corner channel watermark */}
       {showWatermark && (
         <div
           style={{
             position: 'absolute',
             top: 44,
-            left: 48,
-            opacity: 0.56,
+            right: 48,
+            opacity: 0.62,
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
             pointerEvents: 'none',
+            overflow: 'visible',
           }}
         >
           <Img

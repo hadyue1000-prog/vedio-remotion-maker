@@ -1,0 +1,29 @@
+Sabeel Studio v7.0 — 100% Instrument-Free Halal Foley & Real-World Ambience Pack (`public/sfx/halal/`)
+All 23 WAV files are 48 kHz 16-bit Stereo PCM mastered cleanly for -14.5 LUFS mixes.
+
+=== Original Studio Dramatic Foley (6 files) ===
+- awakening-dawn-breeze.wav  : Instrument-free wind & dawn breeze texture
+- heartbeat-living-pulse.wav : Organic rhythmic cardiac pulse
+- rain-storm-splash.wav      : Rainstorm and water splash texture
+- sanctuary-dawn-open.wav    : Airy architectural opening breath
+- slamming-gates-echo.wav    : Heavy stone/wood gate slam echo
+- vortex-chains-shatter.wav  : Metallic tension & shattering chains
+
+=== v7.0 Verified CC0 / Public Domain Real-World Recordings (17 new files) ===
+- clock-ticking-steady.wav   : Clock ticking — PDSounds (Wikimedia Commons, Public domain)
+- rain-window-glass.wav      : Rain against the window (Wikimedia Commons, Public domain)
+- rain-thunder-footsteps.wav : Rain thunder steps — PDSounds (Wikimedia Commons, Public domain)
+- door-knock-wood.wav        : Knock on door (Wikimedia Commons, CC0 1.0)
+- door-knocker-brass.wav     : Door knocker audio (Wikimedia Commons, CC0 1.0)
+- door-close-wood.wav        : Closing an old door — PDSounds (Wikimedia Commons, Public domain)
+- door-open-metal-gate.wav   : Open metallic door — PDSounds (Wikimedia Commons, Public domain)
+- fire-embers-crackle.wav    : Dry grass burning in open fireplace — PDSounds (Wikimedia Commons, Public domain)
+- water-pouring-stream.wav   : Water flowing pouring trickling — PDSounds (Wikimedia Commons, Public domain)
+- dawn-birds-awakening.wav   : Réveil des oiseaux (Wikimedia Commons, CC0 1.0)
+- coins-wealth-drop.wav      : Coins dropped on wooden floor — PDSounds (Wikimedia Commons, Public domain)
+- stones-dust-crumble.wav    : Small pebbles on concrete — PDSounds (Wikimedia Commons, Public domain)
+- alarm-clock-wakeup.wav     : Alarm Clock — Directory.Audio (Wikimedia Commons, CC0 1.0)
+- dull-heavy-thud.wav        : Dull thud — PDSounds (Wikimedia Commons, Public domain)
+- room-bedroom-night.wav     : Bedroom roomtone — Freesound #329569 (CC0 1.0)
+- room-apartment-life.wav    : Living room tone — Freesound #329533 (CC0 1.0)
+- laptop-keyboard-work.wav   : Keyboard typing — Freesound #447909 (CC0 1.0)

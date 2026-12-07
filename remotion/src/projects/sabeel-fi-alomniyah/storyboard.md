@@ -1,0 +1,29 @@
+# Animated Short Film Storyboard — «ها أنتِ الآن في الأمنية» (`sabeel-fi-alomniyah`)
+
+- **Channel:** `سبيل`
+- **Production Standard:** **Sabeel v5.0 Pure Visual Animated Short Film (`100% Zero On-Screen Text` — Full Expressive Acting & World Storytelling)**
+- **Format:** Vertical `1080 × 1920`, `60 fps`, `5191 frames` (`86.52s`)
+- **Master Audio:** `public/inputs/sabeel-fi-alomniyah/sermon.wav` (`85.264s`, `0.03s` voice onset, `48 kHz` stereo PCM, `-14.5 LUFS`) + instrument-free `halal-atmosphere-bed.wav` (with silence drops at `36.2s`, `57.5s`, `71.2s`) + 5 bespoke physical Foley WAVs (`heartbeat-sub`, `earth-dig-planks`, `wood-cover-smash`, `iron-gate-seal`, `glass-mirage-shatter`) + CC0 studio SFX.
+
+---
+
+## Unified Visual Parable ("The Man & His Shadow-Soul")
+Throughout the entire 85-second animated short film, we follow **two continuous visual characters**:
+1. **The Protagonist (`المؤمن`):** Warm ivory/espresso cloaked silhouette with a living `HeartLightCore` inside his chest.
+2. **His Inner Soul (`النفس`):** A translucent, shimmering smoky-indigo silhouette double that trembles in fear of the grave, gets lured toward crimson mirages, is confronted at the grave's edge, and finally merges into golden serenity in the New Day!
+
+---
+
+## 8-Act Animated Film Breakdown (`60 fps`)
+
+| # | Scene Component | Global Time | `G_k` | `D_k` | Transition (`T_k`) | Spoken Beat (Internal Reference) | Pure Animated Film Action (Zero Text) |
+|---|---|---|---|---|---|---|---|
+| 1 | `Scene01IfIWereAmongThem` | `0.00s – 10.45s` | `0` | `647f` | `whipPan(up)` (`20f`) | لو كنت وسط الناس اللي ماتوا إمبارح يا نفس... طلعوني بس يوم واحد! | **Act 1A (`0–4.3s`):** Twilight hillside overlooking misty graves (`bg-01`); 5 pale departed souls dissolve into rising mist while the Protagonist and his trembling smoky Soul-double watch. **Act 1B (`4.3–10.45s`):** Camera plunges underground! Trapped inside a dark stone grave beneath heavy slabs, pounding upward at `8.12s` & `9.33s` toward a single unreachable golden sun-day orb above! |
+| 2 | `Scene02AwakeningAndDigging` | `10.45s – 19.85s` | `627` | `584f` | `maskReveal(diamond)` (`20f`) | أديكي إنتِ في الأمنية! ... بعض السلف حفر في بيته حفرة على هيئة القبر ونزل فيها وغطاها | **Act 2A (`10.45–14.3s`):** Snap awake inside a warm lamp-lit mudbrick room (`bg-02`) — pulsing golden heart & living hands! **Act 2B (`14.3–19.85s`):** Protagonist digs an earthen grave-trench in the center of his room floor (flying dirt particles), climbs down inside (`17.8s`), and slides 5 heavy cedar planks shut overhead! |
+| 3 | `Scene03BuriedHeartbeat` | `19.85s – 27.75s` | `1191` | `494f` | `glitchTear` (`20f`) | وتمثّل أنه في القبر خلاص أنا متّ... لحد ما قلبه فعلاً أحس بالموضوع جداً | **Claustrophobic Pit (`bg-03`):** Inside the dark trench beneath 5 wooden planks with razor-thin light cracks. Camera creeps from `1.06x` to `1.54x` as earthen walls press in and his `HeartLightCore` accelerates (`heartbeat-sub.wav`) into frantic crimson-amber shockwave ripples! |
+| 4 | `Scene04CryFromThePit` | `27.75s – 36.20s` | `1665` | `525f` | `slice(horizontal)` (`18f`) | ففضل يصرخ ويقول: رب ارجعون لعلي أعمل صالحاً فيما تركت! (×3) ويبكي ويزعق | **Subterranean Climax (`bg-03` crimson):** Trembling hands lunge upward toward the light crack; 3 escalating vocal shockwaves (`28.0s`, `31.6s`, `34.2s`) shake dust & sand loose from the ceiling planks while luminous tear-drops fall, coiling down at `35.9s` right before the cover smash! |
+| 5 | `Scene05ShatterCoverConfrontSoul` | `36.20s – 48.78s` | `2172` | `777f` | `zoomThrough` (`22f`) | وبعدين راح ضارب الغطا بإيده وطلع قعد على شفير القبر وقال لها: يا نفس مم كنت تبكين؟ ها أنت الآن في الأمنية! | **ICONIC SMASH (`bg-04` sunlit room):** At `36.20s`, blinding flash + `wood-cover-smash.wav` as 5 wooden planks explode flying into the air! Protagonist climbs out and sits calmly on the grave's edge (`seatedContemplation`), gesturing across the open pit toward his cowering smoky Soul-double as golden morning light & a `GuidingLantern` illuminate the room! |
+| 6 | `Scene06OneSubhanAllahJewel` | `48.78s – 59.65s` | `2927` | `672f` | `stagger(vertical)` (`20f`) | لو رحت لأهل المقابر... نرجع بس نقول سبحان الله ونموت تاني... بس كانت الفرصة راحت | **Cosmic Barzakh Scale (`bg-05`):** Midnight starry dunes; a monumental Celestial Balance Scale weighs dark mountains against **one blinding diamond pearl of Dhikr** (*SubhanAllah*), tipping heavily with light while ghostly hands from graves yearn for it — until at `57.6s` (`iron-gate-seal.wav`) heavy iron gates slam shut, sealing the missed chance! |
+| 7 | `Scene07ShatteringFleetingMirages` | `59.65s – 70.90s` | `3579` | `697f` | `slice(diagonal)` (`22f`) | راح عليا عمري وحياتي... مش هضيعها بشهوات عاجلة يا نفس! | **Crimson Mirage Canyon (`bg-06`):** Lifespan `CelestialHourglass` drains golden sand while 8 hollow ruby-glass mirage bubbles (hiding dark thorns inside) lure the smoky Soul-double — at `65.6s`, Protagonist sweeps his arm (`glass-mirage-shatter.wav`), shattering every mirage into dust and shielding his glowing `HeartLightCore`! |
+| 8 | `Scene08GiftOfTheNewDay` | `70.90s – 85.26s` | `4254` | `882f` | `maskReveal(iris)` (`20f`) | وهذا اليوم الجديد قد أمهلني الله فيه... إحنا عشنا النهاردة! | **Grand Sunrise Finale (`bg-07`):** Towering `MonumentalPortalGate` swings wide open onto a golden-emerald sunrise lake; Soul-double merges into warm gold with the Protagonist, ghostly grave memory dissolves into blooming `SproutingTreeOfLight` trees, humble grateful `prostrationSujood` -> triumphant open-armed `radiantRelease` as 14 birds (`FlockOfBirds`) soar into the new day! |
+| 9 | `SnappyStingOutro` | `85.26s – 86.52s` | `5116` | `75f` | — | *(1.25s Pure Visual Brand Sting)* | Pure visual «سبيل» emblem sweep inside counter-rotating golden astrolabe rings. |

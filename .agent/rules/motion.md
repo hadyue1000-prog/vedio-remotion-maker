@@ -1,69 +1,59 @@
-# Sabeel (سبيل) Motion Graphics & Remotion Studio Rules
+# Sabeel (سبيل) Pure Visual Minimalist Cinematic Shorts Constitution — v9.0 (30fps Native + 2.5D Depth + Bespoke Parables)
 
-Mandatory production architecture, brand system, motion physics, and verification standards for all future Remotion videos in this workspace (`d:\vedio maker\remotion`).
-
----
-
-## 1. Zero Unapproved Package Installs
-- **NEVER** run `npm install` or `npx skills add` in future video tasks without explicitly asking the user first.
-- Solve all visual effects (Islamic geometric arches, lattice grids, light beams, kinetic particles, transitions, charts) using already-installed packages (`remotion`, `@remotion/transitions`, `lucide-react`), native SVG, HTML5 Canvas, and CSS inline styling driven by Remotion frame interpolation.
-- Do **NOT** install `@remotion/three`, `@remotion/google-fonts`, or `@remotion/noise`. Load `Amiri`, `Cairo`, and `IBM Plex Sans Arabic` via the Google Font stylesheet link defined in `src/shared/brandTheme.ts`.
+Mandatory art direction, bespoke visual-parable storytelling (100% ZERO on-screen text), raised steady Arabic Thobe with short natural steps, 2.5D depth walking (`front`/`back`), 50 expressive poses, real physics, fast zero-blur shadows & volumetric shafts, silky halal sound design, and isolated single-command 30fps broadcast export for **ALL Remotion videos** in `d:\Sabeel Studio\remotion`.
 
 ---
 
-## 2. Strict Per-Video Isolation (CRITICAL)
-Whenever asked to create a new video, **ALWAYS** assign it a clean kebab-case slug (e.g., `sabeel-tafsir-01`) and build inside its own isolated folders without modifying existing sibling projects or `src/shared/` behavior:
-1. **Code Folder:** `src/projects/<slug>/` containing:
-   - `storyboard.md` (written BEFORE coding any scene)
-   - `config.ts` (video slug, dimensions, `fps`, scene frame timings, palette overrides if explicitly requested)
-   - `scenes/` (`Scene1.tsx`, `Scene2.tsx`, ...)
-   - `Main.tsx` (orchestrating scenes via `<TransitionSeries>` / `<Sequence>`, audio, and `BrandOutro`)
-2. **Inputs Folder:** `public/inputs/<slug>/` for video-specific audio recitations, voiceovers, and custom images. Reference safely via `staticFile('inputs/<slug>/<filename>')` using Remotion `<Img>` or `<Audio>`.
-3. **Registration:** Register `<Composition id="<slug>" ... />` in `src/Root.tsx` alongside existing projects so every video appears independently in Remotion Studio.
-4. **Render Output:** Render directly to `out/<slug>.mp4` via `npx remotion render src/index.ts <slug> out/<slug>.mp4`.
-5. **Archive & Cleanup:** Once rendered and verified, move the raw source audio from `../00_inbox/` to `../01_archive/<slug>.mp3` and delete any temporary QA stills/scratch outputs outside `out/`.
+## 1. Strict Isolation & Zero Unapproved Installs
+- **NEVER** run `npm install` or `npx skills add` without explicitly asking the user first.
+- Isolate every new video cleanly inside:
+  1. `remotion/src/projects/<slug>/` (`storyboard.md`, `config.ts`, `audioEnvelope.json`, `components/StoryVisuals.tsx`, `scenes/Scene01..N.tsx`, `Main.tsx`).
+  2. `remotion/public/inputs/<slug>/` (`sermon.wav`, `bg/bg-01..03.jpg`, `sfx/halal-atmosphere-bed.wav`).
+  3. Register `<Composition id="<slug>" fps={30} ... />` in `remotion/src/Root.tsx`.
+  4. Export output to `remotion/out/<slug>.mp4` via `npm.cmd run export -- <slug>`.
 
 ---
 
-## 3. Official Brand Identity — «سبيل» (Sabeel)
-Always import palette, fonts, handle, and logo config from `src/shared/brandTheme.ts` unless explicitly overridden by the user:
-- **Channel Handle:** `@سبيل-10` (`BRAND_THEME.handle`, default for `BrandOutro` and channel badges)
-- **Direction & Locale:** `dir="rtl"`, `lang="ar"` across every root stage and scene wrapper.
-- **Colors:**
-  - `primary`: `#BA855E` (Warm Bronze-Terracotta — geometric arches, borders, key highlights)
-  - `backgroundDark`: `#14110F` (Deep Warm Espresso — default atmospheric backdrop)
-  - `surfaceDark`: `#1F1A16` (Elevated Warm Charcoal Card surface)
-  - `backgroundLight`: `#F6F1EA` (Warm Parchment — serene light contrast scenes)
-  - `accentGold`: `#E6C9A8` (Soft Champagne Gold — subtle radial glows & light sweeps)
-  - `textPrimaryDark`: `#F6F1EA`, `textMutedDark`: `#B8A99A`, `textPrimaryLight`: `#14110F`
-- **Typography & Arabic Diacritics Clearance:**
-  - `headingFont`: `'Amiri', serif` (Quranic verses, Hadith, dignified classical headlines)
-  - `displayFont`: `'Cairo', sans-serif` (modern structural titles, numbers, badges)
-  - `bodyFont`: `'IBM Plex Sans Arabic', sans-serif` (explanations, captions, body copy)
-  - **Tashkeel Safety Rule:** Always apply `lineHeight: 1.65` to `1.85` and generous vertical padding (`paddingTop`/`paddingBottom` >= `12px–24px`) inside `MaskedReveal` containers so Arabic Tashkeel (تشكيل) and descenders are **NEVER** clipped.
-- **Branding Presence:** Include a subtle corner watermark (`sabeel-logo.png`) on content scenes when appropriate and close with `BrandOutro` (`staticFile('shared/sabeel-logo.png')` with inline SVG geometric arch fallback). Maintain calm, dignified spiritual clarity—never harsh neon colors or noisy clutter.
-- **Zero Emoji Icons — Real Vector Icons Only:** **NEVER** use Unicode emoji characters (e.g. `⏳`, `⚡`, `🎯`, `✨`, `🖤`, `⚠️`, `⚖️`, `📜`, `🛡️`) in badges, pills, titles, or scenes. Always use real vector icons from `lucide-react` or custom inline `<svg>` paths styled with `BRAND_THEME` colors and stroke widths.
+## 2. Bespoke Scenario & Visual Parable Design (`storytelling-playbooks.md`)
+- Read `.agent/rules/storytelling-playbooks.md` before designing scenes and write a concise `storyboard.md` inside `remotion/src/projects/<slug>/`.
+- **NEVER recycle a generic walk-and-glow template!** Give every video its own tailored visual parable (e.g., Twin-Shadow inner Nafs vs. scattered Shaytan traps, Contemporary Everyday room/phone mirror, 2.5D corridor journey, ballistic rock/bait physics, scale/ocean contrast, crowd vs. awakening, mentor dialogue).
+- Mix at least **3 choreography modes** per film: short-step lateral walk (`computeWalkLocomotion`), 2.5D depth walk (`computeDepthWalk`), intimate close-up acting/dialogue/props, and physics-driven parable visuals (`computeBallisticArc` / `computeGravityDrop`).
 
 ---
 
-## 4. Living 3D Canvas & Zero Static Holds
-- **Zero Frozen Frames:** NEVER leave any scene completely static after its entrance settles. Maintain subtle continuous motion through the final frame (`CameraRig` continuous zoom `1.0 -> 1.05`, breathing `#BA855E` / `#E6C9A8` radial glow, floating subtle light dust, or animated SVG `strokeDashoffset` on geometric lines).
-- **Snappy Pacing:** Keep idle hold time after a scene's main reveal to **`0.5s–0.8s` max** (`30–48` frames at `60fps`). Target tight, high-retention pacing (`20s–30s` total for short explainers/reels unless long recitation dictates otherwise).
-- **3D Depth & Elevation:** Wrap every scene in `CameraRig` (`perspective: 1200px`, subtle continuous `rotateX`/`rotateY` drift, subtle Islamic geometric SVG lattice + radial glow). Elevate foreground cards via `GlassCard` multi-layered shadows (`boxShadow`) and `#BA855E` gradient borders—never flat 2D boxes.
-- **Safe Text Reveals:** NEVER animate CSS `width` to reveal Arabic text (this breaks ligatures and clips letters mid-word). Use `MaskedReveal` (`translateX/Y` inside `overflow: hidden` with generous padding) or smooth opacity/scale transforms.
+## 3. Pure Visual Storytelling (100% ZERO On-Screen Text) & Frame-0 Hook
+1. **100% ZERO On-Screen Text:** Strictly forbid `<HookTitleBanner />`, `<KineticKeywordOverlay />`, `watermarkText` / `<WatermarkTypography />`, subtitles, or AI text in background plates. Only `<TopCornerSignature />` (top-right emblem) and `<SnappyStingOutro />` (`1.00s` overlay logo) appear.
+2. **Frame-0 Immediate Action:** Launch directly into unmistakable active motion within `0.5s` (`startSec < 0` on opening action) with audio onset `<= 0.05s`.
+3. **Pattern Interrupt (`<= 3.0s` Rule):** Use `computePatternInterruptCamera()` (`Slow Zoom-in` + vocal-beat `Quick Punch-in` + `vignetteBoost`) so the camera NEVER sits static > `3.0s`.
 
 ---
 
-## 5. Geometry, Physics & Sound Design
-- **Diagram Symmetry:** In comparisons, hierarchies, or flowcharts, anchor SVG connector paths symmetrically to identical edge midpoints across sibling `GlassCard` elements.
-- **Zero CSS Animations:** **NEVER** use CSS `transition` or `@keyframes`. Drive 100% of animation from `useCurrentFrame()` and Remotion `spring()` (`{ damping: 15, stiffness: 110, mass: 0.85 }`), always passing `{ extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }` to `interpolate()`.
-- **Frame-Synced Studio SFX:** Never rely on background audio alone. Layer offline synthesized studio SFX (`staticFile('sfx/...')`) directly on motion beats at balanced voiceover-friendly gain (`0.2` to `0.4`):
-  - `sfx/whoosh.wav` — transitions, light sweeps, wipes
-  - `sfx/pop.wav` — cards, badges, sequential list reveals
-  - `sfx/impact.wav` — main headlines, Quranic verse reveals, brand lockup
+## 4. Character Engine v9.0 (`SculptedSilhouetteRig` + `MotionPhysics.ts`)
+1. **Steady Raised Arabic Thobe (v9.0 Default):** `garmentMode="thobe"`, `steadyThobe={true}`, `thobeHemLift={34}`, `scarfWind={0}`. Skirt stays rock-steady while sculpted lower legs & feet step visibly underneath. ZERO `showCloak` / `showScarf`.
+2. **Short Dignified Steps (`computeWalkLocomotion`):** `stride = 15.5°` normal / `12.5°` weary, phase-shifted natural knee flexion, locked via `strideCyclePx = (weary ? 68 : 82) * scale`, soft `bobPercent = 0.035`.
+3. **2.5D Perspective Depth Walking (`computeDepthWalk`):** Move characters naturally toward (`viewAngle="front"`) or away into the horizon (`viewAngle="back"`) with automatic perspective `scale` & `groundY` tracking and alternating foot lift!
+4. **50 Verified Poses (`V3_POSES`) & Multi-Stage Transitions:** Use the expanded interaction/parable poses (`comfortHandOnShoulder`, `pointingHorizon`, `dialogueListen`, `dialogueExplain`, `carryingHeavyBurden`, `dropBurdenRelief`, `mirrorReflectionGaze`, `protectiveEmbraceStand`) and biomechanical level transitions (`buildSujoodToStandingPose`, `buildKneelToStandingPose`).
+5. **Real Physics & Anti-Clipping:** Enforce `STAGE_Z_LAYERS`, pass `obstacle` into `computeWalkLocomotion()`, and use `computeBallisticArc()` / `computeGravityDrop()` for all thrown/falling props.
 
 ---
 
-## 6. Two-Stage Workflow & Visual Verification
-1. Write `src/projects/<slug>/storyboard.md` (frame budget, scene beat breakdown, Arabic copy, SFX placements) BEFORE coding components.
-2. Check TypeScript cleanly (`npm run typecheck`) and inspect rendered frames visually in Remotion Studio (`http://localhost:3000`) or rendered PNG stills via browser screenshots to verify RTL alignment, zero overlaps, and unclipped Arabic diacritics.
+## 5. Fast Visual Polish, Unified Style & Silky Halal Sound
+- **Flat Minimal Luminous** (`1.8–2.8px` consistent strokes, zero mixed 3D icons), head-relative prop scaling (`getProportionalPropScale`), fast layered radial `<SoftGroundShadow />` (`useGaussianBlur = false` default), CSS-blur-free volumetric light shafts, and mood-synced lighting (`MOOD_LIGHTING_PRESETS`).
+- **Top-Right Watermark & 1.00s Overlay Outro:** `<TopCornerSignature top={136} outroStartFrame={starts.outro} />` + `<SnappyStingOutro mode="overlay" />` (`30f`, unclipped glow, silky `logoSilkBloom` — NEVER `ding.wav`).
+
+---
+
+## 6. Canonical v9.0 30fps Pipeline
+1. Adaptive Audio Prep (`30fps` + adaptive noise-floor valleys & `suggestedSceneCuts`):
+   ```powershell
+   node "d:\Sabeel Studio\remotion\scripts\prepare-v4-audio.mjs" "<raw-input-audio>" <slug> --drops=t1,t2
+   ```
+2. Typecheck + Isolated Fast Visual QA:
+   ```powershell
+   Set-Location "d:\Sabeel Studio\remotion"; npm.cmd run typecheck
+   node "d:\Sabeel Studio\remotion\scripts\fast-qa-stills.mjs" <slug> "<artifact-scratch-dir>" 0,f2,f3,f4,f5,f6
+   ```
+3. Single-Command Isolated Broadcast Export (`30fps` -> `yuv420p/bt709/+faststart` -> automated `ffprobe` & `ebur128` audit):
+   ```powershell
+   Set-Location "d:\Sabeel Studio\remotion"; npm.cmd run export -- <slug>
+   ```

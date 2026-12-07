@@ -1,14 +1,16 @@
 {
   "name": "sabeel-remotion-studio",
-  "version": "1.0.0",
-  "description": "Sabeel Modular Remotion Motion Studio",
+  "version": "7.0.0",
+  "description": "Sabeel v7.0 Artisan Living Cinema Motion Studio (30fps Native)",
   "main": "src/index.ts",
   "scripts": {
     "dev": "remotion studio src/index.ts",
     "build": "remotion bundle src/index.ts",
     "render": "remotion render src/index.ts",
+    "export": "node scripts/export-sabeel.mjs",
+    "qa:stills": "node scripts/fast-qa-stills.mjs",
     "typecheck": "tsc --noEmit",
-    "sfx": "node scripts/generate-sfx.mjs"
+    "audio:prep": "node scripts/prepare-v4-audio.mjs"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.543",
