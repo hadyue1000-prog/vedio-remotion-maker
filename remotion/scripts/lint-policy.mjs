@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * Sabeel Studio v10.0 — Automated Constitution & Policy Linter
+ * Expressive Cinema Studio v10.2 — Channel-Aware Automated Policy Linter
  *
- * Enforces `GEMINI.md` & `.agent/rules/motion.md` in CODE (not just prompt prose!):
- *  - ZERO on-screen text components (`HookTitleBanner`, `KineticKeywordOverlay`, `WatermarkTypography`,
- *    `watermarkText`, `HybridCaptionOverlay`, SVG `<text>`)
- *  - ZERO facial-feature SVG markup (`eye`, `pupil`, `eyebrow`, `mouth`, `lips`, `nostril`)
- *  - ZERO forbidden audio (`ding.wav`, `SFX.ding`)
- *  - ZERO forbidden garments (`showCloak`, `showScarf`)
- *  - ZERO static SVG `<defs>` `id="..."` collisions (requires `useId()`)
- *  - ZERO hardcoded `C:\Users\<name>` paths
- *  - Mandatory `storyboard.md` & valid `source.json` attribution metadata
- *  - Warnings for deprecated multi-mount transitions (`staggerTransition` 6x / `glitchTearTransition` 8x),
- *    bare unfaded `<Audio src={cue.src} volume={cue.volume} />`, and sci-fi HUD naming (`crosshair|reticle|radar`).
+ * Reads `remotion/studio.config.json` automatically so editorial rules match your channel:
+ *  - On-Screen Text rule: enforced when `contentProfile.allowOnScreenText === false` (or `--strict-sabeel`)
+ *  - Faceless rule: enforced when `contentProfile.allowFacialFeatures === false` (or `--strict-sabeel`)
+ *  - Audio rule: forbids `ding.wav` & checks `musicChecked` when `contentProfile.audioPolicy === 'halal-no-music'`
+ *  - Direction/Language check: verifies `Main.tsx` declares your configured `dir` and `lang`
+ *  - Universal Engineering Hygiene (always enforced):
+ *      • ZERO static SVG `<defs>` `id="..."` collisions (requires React `useId()`)
+ *      • ZERO hardcoded personal `C:\Users\<name>` paths
+ *      • Mandatory `storyboard.md` & valid `source.json`
+ *      • Warnings for deprecated multi-mount transitions, unfaded `<Audio>`, low watermark offset, raster `bgImage`
  *
  * Usage:
- *   node scripts/lint-policy.mjs <slug> [--strict] [--json]
- *   node scripts/lint-policy.mjs --all [--strict] [--json]
+ *   node scripts/lint-policy.mjs <slug> [--strict] [--strict-sabeel] [--json]
+ *   node scripts/lint-policy.mjs --all [--strict] [--strict-sabeel] [--json]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadStudioConfig } from './studio-config-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,7 +50,16 @@ function lineNumberAt(src, index) {
   return line;
 }
 
-export function lintProject(remotionRoot, slug) {
+export function lintProject(remotionRoot, slug, options = {}) {
+  const cfg = options.config ?? loadStudioConfig(remotionRoot);
+  const strictSabeel = Boolean(options.strictSabeel);
+
+  const enforceZeroText = strictSabeel || !cfg.contentProfile.allowOnScreenText;
+  const enforceFaceless = strictSabeel || !cfg.contentProfile.allowFacialFeatures;
+  const enforceHalalAudio = strictSabeel || cfg.contentProfile.audioPolicy === 'halal-no-music';
+  const expectedDir = strictSabeel ? 'rtl' : cfg.channel.direction;
+  const expectedLang = strictSabeel ? 'ar' : cfg.channel.language;
+
   const projDir = path.join(remotionRoot, 'src', 'projects', slug);
   const issues = [];
   const push = (severity, rule, file, line, message) => {
@@ -75,15 +84,21 @@ export function lintProject(remotionRoot, slug) {
   }
   const sourcePath = path.join(projDir, 'source.json');
   if (!fs.existsSync(sourcePath)) {
-    push('error', 'REQUIRED_SOURCE_JSON', sourcePath, 0, 'Missing source.json (speaker attribution & Content ID log).');
+    push('error', 'REQUIRED_SOURCE_JSON', sourcePath, 0, 'Missing source.json (attribution & audit log).');
   } else {
     try {
       const s = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
       if (!s.speaker || typeof s.speaker !== 'string' || !s.speaker.trim()) {
         push('warning', 'SOURCE_SPEAKER_EMPTY', sourcePath, 1, 'source.json has empty `speaker` field.');
       }
-      if (s.musicChecked === false) {
-        push('warning', 'MUSIC_NOT_AUDITED', sourcePath, 1, 'source.json `musicChecked` is still false — verify zero instruments before publishing.');
+      if (enforceHalalAudio && s.musicChecked === false) {
+        push(
+          'warning',
+          'MUSIC_NOT_AUDITED',
+          sourcePath,
+          1,
+          'source.json `musicChecked` is still false — verify zero instruments before publishing.'
+        );
       }
     } catch (e) {
       push('error', 'INVALID_SOURCE_JSON', sourcePath, 1, `Invalid JSON in source.json: ${e.message}`);
@@ -92,29 +107,9 @@ export function lintProject(remotionRoot, slug) {
 
   const errorRules = [
     {
-      rule: 'ZERO_TEXT_COMPONENT',
-      re: /\b(HookTitleBanner|KineticKeywordOverlay|WatermarkTypography|HybridCaptionOverlay)\b/g,
-      msg: (m) => `Forbidden on-screen text component "${m[1]}" violates v10.0 ZERO Text rule.`,
-    },
-    {
-      rule: 'ZERO_TEXT_PROP',
-      re: /\bwatermarkText\s*=/g,
-      msg: () => 'Forbidden `watermarkText` prop violates v10.0 ZERO Text rule.',
-    },
-    {
-      rule: 'ZERO_SVG_TEXT',
-      re: /<text(?:\s|>)/g,
-      msg: () => 'Forbidden SVG `<text>` element violates v10.0 ZERO Text rule.',
-    },
-    {
-      rule: 'NO_FORBIDDEN_SFX',
-      re: /(?:ding\.wav|\bSFX\.ding\b|\bstudioSfx\.ding\b)/g,
-      msg: (m) => `Forbidden SFX "${m[0]}" — use silky halal \`logoSilkBloom\` instead.`,
-    },
-    {
       rule: 'NO_FORBIDDEN_GARMENT',
       re: /\b(showCloak|showScarf)\s*=\s*\{?\s*true/g,
-      msg: (m) => `Forbidden legacy garment prop "${m[1]}" — use canonical steady Arabic Thobe.`,
+      msg: (m) => `Deprecated garment prop "${m[1]}" — use clean steady silhouette rig props.`,
     },
     {
       rule: 'NO_HARDCODED_SVG_ID',
@@ -126,18 +121,50 @@ export function lintProject(remotionRoot, slug) {
       re: /['"][A-Za-z]:(?:\\+|\/)Users(?:\\+|\/)[^'"\\/\n]+/g,
       msg: () => 'Hardcoded personal user path detected — use relative paths or env vars.',
     },
-    {
+  ];
+
+  if (enforceZeroText) {
+    errorRules.push(
+      {
+        rule: 'ZERO_TEXT_COMPONENT',
+        re: /\b(HookTitleBanner|KineticKeywordOverlay|WatermarkTypography|HybridCaptionOverlay)\b/g,
+        msg: (m) =>
+          `Forbidden on-screen text component "${m[1]}" violates channel ZERO Text policy (set allowOnScreenText: true in studio.config.json to enable).`,
+      },
+      {
+        rule: 'ZERO_TEXT_PROP',
+        re: /\bwatermarkText\s*=/g,
+        msg: () => 'Forbidden `watermarkText` prop violates channel ZERO Text policy.',
+      },
+      {
+        rule: 'ZERO_SVG_TEXT',
+        re: /<text(?:\s|>)/g,
+        msg: () => 'Forbidden SVG `<text>` element violates channel ZERO Text policy.',
+      }
+    );
+  }
+
+  if (enforceHalalAudio) {
+    errorRules.push({
+      rule: 'NO_FORBIDDEN_SFX',
+      re: /(?:ding\.wav|\bSFX\.ding\b|\bstudioSfx\.ding\b)/g,
+      msg: (m) => `Forbidden SFX "${m[0]}" under halal-no-music policy — use \`logoSilkBloom\` instead.`,
+    });
+  }
+
+  if (enforceFaceless) {
+    errorRules.push({
       rule: 'NO_FACIAL_FEATURES',
       re: /<(?:circle|ellipse|path|line)\b[^>]*\b(?:id|className|data-part)=["'][^"']*(?:eyebrow|pupil|nostril|mouth|lips|\beye[sLR]?\b)[^"']*["']/gi,
-      msg: () => 'Possible facial-feature SVG markup detected — characters must be 100% faceless.',
-    },
-  ];
+      msg: () => 'Possible facial-feature SVG markup detected — channel policy requires 100% faceless characters.',
+    });
+  }
 
   const warningRules = [
     {
       rule: 'DEPRECATED_MULTI_MOUNT_TRANSITION',
       re: /\b(staggerTransition|glitchTearTransition)\b/g,
-      msg: (m) => `Deprecated "${m[1]}" mounts scene children 6–8x — prefer single-mount v10 transitions or hard cut.`,
+      msg: (m) => `Deprecated "${m[1]}" mounts scene children 6–8x — prefer single-mount transitions or hard cut.`,
     },
     {
       rule: 'UNFADED_SFX_AUDIO',
@@ -145,25 +172,57 @@ export function lintProject(remotionRoot, slug) {
       msg: () => 'Bare `<Audio volume={cue.volume} />` can click when trimmed — prefer `<FadedSfxTrack />`.',
     },
     {
-      rule: 'POSSIBLE_SCIFI_HUD',
-      re: /\b(Crosshair|Reticle|RadarSweep|LockOnChevron|WireframeRoof|TranslucentRoofWireframe)\b/g,
-      msg: (m) => `Sci-fi/HUD motif "${m[1]}" may clash with spiritual aesthetic — consider SacredMetaphors.`,
-    },
-    {
       rule: 'LEGACY_TOP_WATERMARK_OFFSET',
       re: /<TopCornerSignature\b[^>]*\btop=\{\s*(?:[0-9]{1,2}|1[0-5][0-9])\s*\}/g,
-      msg: () => 'TopCornerSignature `top` < 160px can collide with Shorts/Reels/TikTok top chrome (v10 default is 188).',
+      msg: () => 'TopCornerSignature `top` < 160px can collide with vertical Shorts/Reels/TikTok top chrome.',
+    },
+    {
+      rule: 'RASTER_BG_IMAGE_DISCOURAGED',
+      re: /\bbgImage\s*=\s*(?:\{[^}]*(?:plates\.|['"`][^'"`]+\.(?:jpg|jpeg|png|webp))|['"`][^'"`]+\.(?:jpg|jpeg|png|webp))/gi,
+      msg: () =>
+        'Recommended standard uses 100% code-built True 2.5D Stage-Lock SVG backdrops (`components/SceneBackdrops.tsx`) instead of raster `bgImage` plates.',
     },
   ];
+
+  if (cfg.channel.contentType === 'islamic-reflections' || strictSabeel) {
+    warningRules.push({
+      rule: 'POSSIBLE_SCIFI_HUD',
+      re: /\b(Crosshair|Reticle|RadarSweep|LockOnChevron|WireframeRoof|TranslucentRoofWireframe)\b/g,
+      msg: (m) => `Sci-fi/HUD motif "${m[1]}" may clash with contemplative aesthetic — consider SacredMetaphors.`,
+    });
+  }
 
   const mainPath = path.join(projDir, 'Main.tsx');
   if (fs.existsSync(mainPath)) {
     const mainCode = stripComments(fs.readFileSync(mainPath, 'utf8'));
-    if (!/\bdir\s*=\s*["']rtl["']/.test(mainCode)) {
-      push('warning', 'MISSING_RTL_DIR', mainPath, 1, 'Main.tsx root wrapper should declare `dir="rtl"` for Arabic content.');
+    const dirRe = new RegExp(`\\bdir\\s*=\\s*(?:["']${expectedDir}["']|\\{\\s*BRAND_THEME\\.direction\\s*\\})`);
+    const langRe = new RegExp(`\\blang\\s*=\\s*(?:["']${expectedLang}["']|\\{\\s*BRAND_THEME\\.lang\\s*\\})`);
+    if (!dirRe.test(mainCode)) {
+      push(
+        'warning',
+        'MISSING_CHANNEL_DIR',
+        mainPath,
+        1,
+        `Main.tsx root wrapper should declare \`dir="${expectedDir}"\` (or \`dir={BRAND_THEME.direction}\`).`
+      );
     }
-    if (!/\blang\s*=\s*["']ar["']/.test(mainCode)) {
-      push('warning', 'MISSING_AR_LANG', mainPath, 1, 'Main.tsx root wrapper should declare `lang="ar"` for Arabic content.');
+    if (!langRe.test(mainCode)) {
+      push(
+        'warning',
+        'MISSING_CHANNEL_LANG',
+        mainPath,
+        1,
+        `Main.tsx root wrapper should declare \`lang="${expectedLang}"\` (or \`lang={BRAND_THEME.lang}\`).`
+      );
+    }
+    if (/\bTransitionSeries\b/.test(mainCode) && !/\bFadedSfxTrack\b/.test(mainCode)) {
+      push(
+        'warning',
+        'MISSING_TRANSITION_SFX_TRACK',
+        mainPath,
+        1,
+        'Main.tsx uses `<TransitionSeries>` without `<FadedSfxTrack />` — pair scene transitions with audible click-free SFX (`buildTransitionSfxCues`).'
+      );
     }
   }
 
@@ -195,16 +254,18 @@ export function lintProject(remotionRoot, slug) {
 function runCli() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: node scripts/lint-policy.mjs <slug> [--strict] [--json]');
-    console.log('       node scripts/lint-policy.mjs --all [--strict] [--json]');
+    console.log('Usage: node scripts/lint-policy.mjs <slug> [--strict] [--strict-sabeel] [--json]');
+    console.log('       node scripts/lint-policy.mjs --all [--strict] [--strict-sabeel] [--json]');
     process.exit(0);
   }
 
   const strict = args.includes('--strict');
+  const strictSabeel = args.includes('--strict-sabeel');
   const asJson = args.includes('--json');
   const lintAll = args.includes('--all');
   const positional = args.filter((a) => !a.startsWith('--'));
 
+  const cfg = loadStudioConfig(REMOTION_ROOT);
   const projectsRoot = path.join(REMOTION_ROOT, 'src', 'projects');
   const slugs = lintAll
     ? fs
@@ -214,7 +275,7 @@ function runCli() {
         .sort()
     : positional;
 
-  const results = slugs.map((s) => lintProject(REMOTION_ROOT, s));
+  const results = slugs.map((s) => lintProject(REMOTION_ROOT, s, { config: cfg, strictSabeel }));
   const totalErrors = results.reduce((a, r) => a + r.errors, 0);
   const totalWarnings = results.reduce((a, r) => a + r.warnings, 0);
 
@@ -229,7 +290,9 @@ function runCli() {
         console.log(`   ${i.severity.toUpperCase().padEnd(7)} [${i.rule}] ${loc} — ${i.message}`);
       }
     }
-    console.log(`\nSummary: ${results.length} project(s) scanned | ${totalErrors} error(s) | ${totalWarnings} warning(s)`);
+    console.log(
+      `\nSummary (${cfg.channel.nameEn} · ${cfg.channel.contentType}): ${results.length} project(s) scanned | ${totalErrors} error(s) | ${totalWarnings} warning(s)`
+    );
   }
 
   if (totalErrors > 0 || (strict && totalWarnings > 0)) {

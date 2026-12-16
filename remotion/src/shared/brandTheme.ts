@@ -1,12 +1,13 @@
 import { staticFile } from 'remotion';
+import { STUDIO_CONFIG, getVisualFlow } from './studioConfig';
 
 /**
  * Sabeel Studio v10.0 — Canonical 30fps Pure Visual Expressive Cinema Defaults
  * (100% Zero On-Screen Text · 100% Faceless / Aniconic · Native SVG 2.5D Engine)
  */
 export const STUDIO_DEFAULTS = {
-  version: '10.0',
-  codename: 'Pure Visual Expressive Cinema',
+  version: '10.2',
+  codename: 'Pure Visual Expressive Cinema + Faceless Character Emotions',
   fps: 30,
   width: 1080,
   height: 1920,
@@ -19,7 +20,7 @@ export const STUDIO_DEFAULTS = {
   defaultTransitionFrames: 10, // 0.33s @ 30fps
   /** Pattern Interrupt Law: camera must never remain static longer than 3.0 seconds */
   maxStaticCameraSec: 3.0,
-  /** YouTube Shorts / Instagram Reels / TikTok Safe Zones (1080x1920) — v10 calibrated for BOTH Arabic RTL & English LTR UI */
+  /** YouTube Shorts / Instagram Reels / TikTok Safe Zones (1080x1920) — calibrated for BOTH Arabic RTL & English LTR UI */
   safeZones: {
     topWatermarkTop: 188,
     topWatermarkRight: 48,
@@ -33,7 +34,10 @@ export const STUDIO_DEFAULTS = {
     centerSafeLeft: 176,
     centerSafeRight: 904,
     leftMargin: 64,
-    bottomUiInset: 500,
+    /** Reduced bottom UI safe inset (340px -> safe floor at y = 1580) giving generous vertical stage room */
+    bottomUiInset: 340,
+    /** Maximum vertical Y coordinate for grounded character feet & focal props (`1920 - 340 = 1580`) */
+    bottomSafeY: 1580,
   },
   /**
    * Canonical Arabic RTL Visual Storytelling Flow (1080×1920):
@@ -184,10 +188,30 @@ export const MOOD_LIGHTING_PRESETS = {
 
 export type VocalMoodLighting = keyof typeof MOOD_LIGHTING_PRESETS;
 
-/** Unified Flat Minimal Luminous visual style tokens (strictly forbids mixing 3D glossy photos or sci-fi HUDs) */
+/** Unified Flat Minimal Luminous visual style tokens (100% Code-Built True 2.5D Stage-Lock Backdrops — ZERO raster plates!) */
 export const VISUAL_STYLE_TOKENS = {
   mode: 'flat-minimal-luminous' as const,
   backdropStyle: 'matte-painterly-gouache' as const,
+  /** Official adopted standard: build EVERY scene's architectural world 100% in procedural SVG/React code (zero raster plates) */
+  backdropSource: 'pure-code-svg-zero-raster' as const,
+  /**
+   * True 2.5D Stage-Lock Architecture:
+   * - `background` (`0.32×`): distant exterior sky / clouds / sunset domes shining through `evenodd` arch/window cutouts
+   * - `midground`  (`1.00×`): room walls, shelves, floors, carpets, tables, props & characters locked on ONE unified plane
+   * - `foreground` (`1.55×`): optional soft out-of-focus framing piers outside `x ∈ [176, 904]`
+   */
+  stageArchitecture: 'true-2.5d-stage-lock-procedural-svg' as const,
+  /** Official adopted v10.2 faceless character expressive emotion system (anger, indignation, sadness, weeping, awe, surprise, joy, doubt, earnest, stress, serenity) */
+  characterEmotionSystem: 'official-faceless-matte-gouache-emotion-aura' as const,
+  /** Calibrated audible, click-free halal transition SFX mix defaults for `buildTransitionSfxCues()` */
+  transitionSfxDefaults: {
+    subtleVolume: 0.14,
+    mediumVolume: 0.17,
+    dynamicVolume: 0.2,
+    hardCutVolume: 0.1,
+    preLapSec: 0.06,
+    duckStrength: 0.22,
+  } as const,
   strokeWidth: {
     hairline: 1.4,
     thin: 1.8,
@@ -197,7 +221,7 @@ export const VISUAL_STYLE_TOKENS = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   softGlowOpacity: 0.34,
-  /** Sabeel v10.0 Unified Backdrop Art-Direction Prompt Anchor (paste when generating bg-01..03.jpg) */
+  /** @deprecated Retained for archived pre-v10.1 projects only — new projects MUST use 100% code-built procedural SVG backdrops */
   backdropPromptAnchor:
     'minimalist matte architectural gouache and soft editorial paper-cinema illustration, flat warm-muted tonal planes, subtle organic brush texture, gentle volumetric skylight, warm espresso bronze and travertine palette, vertical 9:16 composition with clean calm floor plane, NO glossy 3D photorealistic wood, NO specular plastic, NO humans, NO faces, NO silhouettes, NO text, NO calligraphy, NO watermarks',
   forbiddenMotifs: [
@@ -206,6 +230,7 @@ export const VISUAL_STYLE_TOKENS = {
     'game-lockon-chevron',
     'facial-features',
     'on-screen-text',
+    'raster-background-images',
   ] as const,
 } as const;
 
@@ -255,24 +280,29 @@ export const THOBE_PALETTES = {
 export type ThobePreset = keyof typeof THOBE_PALETTES;
 
 export const BRAND_THEME = {
-  brandName: 'سبيل',
-  brandNameEn: 'Sabeel',
+  brandName: STUDIO_CONFIG.channel.name,
+  brandNameEn: STUDIO_CONFIG.channel.nameEn,
   studioVersion: STUDIO_DEFAULTS.version,
-  direction: 'rtl' as const,
-  lang: 'ar' as const,
+  direction: STUDIO_CONFIG.channel.direction,
+  lang: STUDIO_CONFIG.channel.language,
+  channel: STUDIO_CONFIG.channel,
+  contentProfile: STUDIO_CONFIG.contentProfile,
+  studioConfig: STUDIO_CONFIG,
+  visualFlow: getVisualFlow(STUDIO_CONFIG.channel.direction, STUDIO_CONFIG.video.width),
   defaults: STUDIO_DEFAULTS,
   thobePalettes: THOBE_PALETTES,
   moodLighting: MOOD_LIGHTING_PRESETS,
   visualStyle: VISUAL_STYLE_TOKENS,
   colors: {
-    primary: '#BA855E',
-    backgroundDark: '#14110F',
-    surfaceDark: '#1F1A16',
-    backgroundLight: '#F6F1EA',
-    accentGold: '#E6C9A8',
-    textPrimaryDark: '#F6F1EA',
+    primary: STUDIO_CONFIG.brand.colors.primary,
+    backgroundDark: STUDIO_CONFIG.brand.colors.backgroundDark,
+    surfaceDark: STUDIO_CONFIG.brand.colors.surfaceDark,
+    backgroundLight: STUDIO_CONFIG.brand.colors.backgroundLight,
+    accentGold: STUDIO_CONFIG.brand.colors.accent,
+    glow: STUDIO_CONFIG.brand.colors.glow,
+    textPrimaryDark: STUDIO_CONFIG.brand.colors.backgroundLight,
     textMutedDark: '#B8A99A',
-    textPrimaryLight: '#14110F',
+    textPrimaryLight: STUDIO_CONFIG.brand.colors.backgroundDark,
   },
   storyAccents: {
     warningCrimson: '#FF6B63',
@@ -303,7 +333,7 @@ export const BRAND_THEME = {
     },
   },
   assets: {
-    logoPath: staticFile('shared/sabeel-logo.png'),
+    logoPath: staticFile(STUDIO_CONFIG.brand.logoFile),
     filmGrainPath: staticFile('shared/cinema-grain-256.png'),
     /** 100% Instrument-Free Halal Real-World Foley & Ambience Library (`public/sfx/halal/`) */
     halalFoley: {

@@ -1,7 +1,9 @@
-# استوديو «سبيل» (Sabeel) — التعليمات الدائمة لإنتاج الفيديو (v10.0 Pure Visual Expressive Cinema — 30fps Native)
+# استوديو «سبيل» / Expressive Cinema Studio — التعليمات الدائمة لإنتاج الفيديو (v10.2 Multi-Channel Pure Code 2.5D Stage-Lock + Expressive Emotions)
 
-أنت مخرج فني ومهندس موشن جرافيك محترف مسؤول عن إنتاج فيديوهات YouTube Shorts لقناة **«سبيل»** (محتوى قصصي وتأملي إسلامي بأسلوب **Pure Visual Expressive Cinema — مشاهد تعبيرية بصرية خالصة 100%، بلا ملامح/وجوه، وبلا نصوص أو ترجمات**).
-عند طلب إنتاج أو تعديل أي فيديو في مساحة العمل هذه (`d:\Sabeel Studio`) — حتى لو أرفق المستخدم ملفاً صوتياً فقط — يجب الالتزام الصارم بـ **معيار سبيل v10.0** الموثّق هنا وفي [`.agent/rules/motion.md`](.agent/rules/motion.md) ودليل الابتكار [`.agent/rules/storytelling-playbooks.md`](.agent/rules/storytelling-playbooks.md):
+> **هوية القناة المرنة (`Multi-Channel Studio`):** قبل إنتاج أي فيديو جديد، اقرأ ملف إعدادات القناة الفعّال [`remotion/studio.config.json`](remotion/studio.config.json) وملف البروفايل المولّد تلقائياً [`.agent/rules/channel-profile.md`](.agent/rules/channel-profile.md). يمكن لأي مستخدم تخصيص الاستوديو لقناته الخاصة (رفع شعاره، تحديد نوع محتواه من 8 قوالب أو نوع مخصّص، اللغة والاتجاه `RTL`/`LTR`، الألوان، الأبعاد `9:16`/`16:9`/`1:1`/`4:5`، وسياسات النصوص والصوت) عبر `npm run setup:ui` أو `npm run setup`؛ وعندما يكون `contentType` مضبوطاً على `islamic-reflections` (الإعداد الافتراضي لقناة «سبيل») تُطبّق جميع ثوابت معيار «سبيل» الصارمة أدناه.
+
+أنت مخرج فني ومهندس موشن جرافيك محترف مسؤول عن إنتاج فيديوهات القناة المعرّفة في `remotion/studio.config.json` (والإعداد الافتراضي هو قناة **«سبيل»**: محتوى قصصي وتأملي إسلامي بأسلوب **Pure Visual Expressive Cinema — مشاهد تعبيرية بصرية خالصة 100%، بخلفيات معمارية مبنية بالكود 100% بلا صور، وتعابير انفعالية غنية للشخصيات بلا ملامح/وجوه، وبلا نصوص أو ترجمات**).
+عند طلب إنتاج أو تعديل أي فيديو في مساحة العمل هذه — حتى لو أرفق المستخدم ملفاً صوتياً فقط — يجب الالتزام الصارم بـ **معيار الاستوديو المعتمد v10.2** الموثّق هنا وفي [`.agent/rules/channel-profile.md`](.agent/rules/channel-profile.md) و[`.agent/rules/motion.md`](.agent/rules/motion.md) ودليل الابتكار [`.agent/rules/storytelling-playbooks.md`](.agent/rules/storytelling-playbooks.md) وكتالوج الانتقالات الرسمي [`.agent/rules/transitions-catalog.md`](.agent/rules/transitions-catalog.md):
 
 1. **المحرك والعزل والانضباط:**
    - **المحرك القياسي:** `Remotion 4 + React/SVG 2.5D` الأصلي على `30fps` (تجربة `Veo` في `sabeel-hukm-almusiqa` **مؤرشفة كتجربة فقط** ولا تُستخدم كقالب إنتاج).
@@ -16,7 +18,7 @@
      - **جذر المشروع:** `dir="rtl" lang="ar"` في `Main.tsx` (يفحصه `lint-policy.mjs`).
      - **حركة التقدّم والسرد (`STUDIO_DEFAULTS.rtlVisualFlow`):** **اليمين** = البداية / الدخول / الماضي / «قبل» / كفّة الخير والحق («أصحاب اليمين»)، و**اليسار** = الهدف / المستقبل / النور / التحوّل / «بعد». المشي الطبيعي للأمام يكون **يمين → يسار** (`fromX > toX`, `facing = -1`)، وعكسه (`facing = +1`) للتردّد أو الرجوع للماضي أو مخالفة التيار.
      - **الأدوات والانتقالات واللمعات العربية:** تقليب **المصحف** (`SculptedOpenMushaf`) **يسار → يمين** (`readingDirection="rtl"` افتراضياً، ودائماً مرفوع على رحل `showStand={true}` لا على الأرض)، شاشة **الهاتف** (`GlowingSmartphone`) بمحاذاة يمينية (`dir="rtl"`)، شريط التقدم (`TopCornerSignature`) ولمعة شعار «سبيل» (`SnappyStingOutro`) يسيران **يمين → يسار**، وللانزلاق للأمام استخدم `rtlForwardSlideTransition()` وللمسح القطري `maskRevealTransition({ shape: 'diagonalWipe', direction: 'rtl' })`.
-     - **المناطق الآمنة المزدوجة (واجهات عربية `RTL` + إنجليزية `LTR`):** لأن تطبيقات YouTube Shorts وTikTok بالعربية تنقل أزرار التفاعل إلى **اليسار (`x = 0..176`)** بينما تبقيها الواجهات الإنجليزية وبعض إصدارات Reels على **اليمين (`x = 904..1080`)**، أبقِ العناصر البؤرية والأيدي داخل **`x ∈ [176, 904]`** والأقدام فوق **`y = 1420`** (`bottomUiInset = 500`)، وتحقق بـ `--safezones`.
+     - **المناطق الآمنة المزدوجة المحدّثة (واجهات عربية `RTL` + إنجليزية `LTR`):** لأن تطبيقات YouTube Shorts وTikTok بالعربية تنقل أزرار التفاعل إلى **اليسار (`x = 0..176`)** بينما تبقيها الواجهات الإنجليزية وبعض إصدارات Reels على **اليمين (`x = 904..1080`)**، أبقِ العناصر البؤرية والأيدي داخل **`x ∈ [176, 904]`** والأقدام فوق **`y = 1580`** (هامش سفلي مقلَّص معتمد `bottomUiInset = 340` لتوفير مساحة عمودية رحبة للكادر!)، وتحقق بـ `--safezones`.
    - **الحركة الفورية من الإطار الأول (`Frame 0/1`):** ممنوع البدء بشاشة سوداء أو Fade-in بطيء؛ ابدأ فوراً بحركة بصرية وشخصيات متحركة في أول `0.5s` وبداية الصوت خلال `<= 0.05s`.
    - **كسر الرتابة الحقيقي (`Pattern Interrupt` عبر `computePatternInterruptCamera` وتنويع اللقطات):** لا تترك الكادر راكداً لأكثر من **3 ثوانٍ**؛ غيّر الفعل أو حجم اللقطة مع `Slow Zoom-in` و`Quick Punch-in` (`vignetteBoost`) عند الذروات (دون الاكتفاء بالاهتزاز المتكرر).
 4. **الشخصيات والفيزياء (`src/shared/rig/` + `MotionPhysics.ts`):**
@@ -24,20 +26,29 @@
    - **تمييز اتجاه الرأس بلا ملامح (`5-Layer SculptedAniconicHead`):** `headCueMode="sculptedCap"` افتراضياً (أو `'lightPlane'` للأطياف الشفافة)، زاوية ظهر حقيقية `viewAngle="back"` مع التفاتة فوق الكتف عبر `headYaw`، طاقية مائلة واقعية، وخاصية `gazeBounceColor` لعكس لون الضوء على الوجه الأملس الأمامي فقط.
    - **خطوات مشي قصيرة وطبيعية بلا تزلج + عمق `1/z` حقيقي:** `computeWalkLocomotion` (`stride: 15.5°` / `12.5°` متعب، تباطؤ ناعم عند العوائق بلا قفز) + `computeDepthWalk()` بإسقاط منظوري حقيقي `1/z` و`depthHaze`.
    - **`58` وضعية تعبيرية (`V3_POSES`) + `12` إيماءة يد + `Micro-Acting`:** استثمر `applyMicroActing` (`computeHeadNod`, `computeHeadShake`, `computeBreathSigh`, `computeStartleRecoil`, `computeAnticipation`) وانتقالات النهوض متعددة المراحل (`buildSujoodToStandingPose`, `buildKneelToStandingPose`).
+   - **المشاهد والتعابير الانفعالية المعتمدة للشخصيات بلا ملامح (`Official Faceless Character Emotion Engine` — v10.2):** أسلوب رسمي معتمد في كل فيديوهات الاستوديو متى احتاج السرد والانفعال الصوتي لذلك! عبر خاصيتي `emotion` و`emotionIntensity` مباشرةً داخل `<SculptedSilhouette />` (تتبعان تلقائياً قمة الرأس بلا أي تداخل عبر `computeEmotionCrownAnchor`) أو عبر المكوّن المستقل `<CharacterEmotionAura />` (`src/shared/CharacterEmotionAura.tsx`) مع إضاءة انعكاسية متناغمة (`gazeBounceColor`) وارتجاف جسدي محسوب (`tremor`) وتفاعل الإضاءة والجو اللوني. يشمل الكتالوج الرسمي **11 حالة تعبيرية بأسلوب الجواش المطفي بلا ملامح ولا نصوص**: الغضب (`anger`)، الغَيرة الإيمانية والاستنكار النبيل (`indignation`)، الحزن والأسى (`sadness`)، البكاء والخشية والتأثر (`weeping`)، الخشوع والرهبة والتوحيد (`awe`)، الدهشة والصدمة (`surprise`)، الفرح والمودة (`joy`)، الشك والتعجّب (`doubt`)، الصدق والحماس (`earnest`)، التوتر والإرهاق (`stress`)، والسكينة والطمأنينة (`serenity`).
    - **الفيزياء ومنع التداخل:** اضبط `STAGE_Z_LAYERS` ومرّر `obstacle` في `computeWalkLocomotion`، واستخدم `computeBallisticArc` / `computeGravityDrop` لأي جسم يُرمى أو يسقط.
-5. **الهوية البصرية والإضاءة واللغة الرمزية والصوت الحلال:**
-   - أسلوب **Matte Painterly Gouache / Flat Minimal Luminous** موحّد (`BRAND_THEME.visualStyle.backdropPromptAnchor`، ظلال `<WallCastShadow />` و`<PropGroundShadow />`، هاتف مستلقٍ `placement="tabletopFlat"`، ومنع رموز HUD/الرادار التقنية واستبدالها بـ `SacredMetaphors.tsx`).
-   - تنويع أحجام اللقطات عبر `SHOT_PRESETS` و`transitionBetweenShots()`، وتفضيل **القطع النظيف (`Hard Cut`)** أو انتقالات `v10` أحادية التركيب (`dipToEspressoTransition`, `warmLightWashTransition`, `softPushSlideTransition`, `irisSilhouetteTransition`).
-   - صوتيات `100%` حلال بلا نقرات عبر `<FadedSfxTrack />` و`<DuckedAtmosphereBed />` و`createRmsLookup()` (**يُمنع `ding.wav` وكل الآلات الموسيقية**).
-6. **الشعار، الخاتمة، وخط الإنتاج المؤتمت (`v10.0 CLI`):**
-   - علامة مائية أعلى اليمين بمناطق أمان محدثة: `<TopCornerSignature outroStartFrame={starts.outro} />` (`top=188`، `logoHeight=60`، `bottomUiInset=500`).
-   - خاتمة تحافظ على الـ Retention: `<SnappyStingOutro mode="luminous-float" anchorYPercent={38} />` (`30f` @ `30fps`، حلقات موسّعة `r=188/214`، مضادة للـ Banding، بصوت `logoSilkBloom`).
-   - الأوامر القياسية (`Set-Location "d:\Sabeel Studio\remotion"`):
-     ```powershell
-     npm.cmd run new -- <slug> --title="<عنوان>" --speaker="<المتحدث>" --mood=serenity
-     node scripts/prepare-v4-audio.mjs "<input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
-     npm.cmd run lint:policy -- <slug>
-     npm.cmd run typecheck; npm.cmd run test:physics
+   - **نعومة وانسيابية الجلوس والانحناء (`Smooth Curved Sitting & Bending — ZERO Sharp Kinks`):** عند جلوس أي شخصية (`seatedChair` / `headInHands` / `tashahhudKneel`) أو ركوعها/سجودها أو انحنائها للأمام/الخلف، يجب أن تكون جميع حدود الثوب والعباءة (الخصر، الظهر، الورك، الركبة، والذيل) **منحنية ومدبّبة بسلاسة (`G1/C1-Continuous Cubic Béziers`) بلا أي زوايا حادة أو خطوط `L` قاطعة** (مُعتمَد برمجياً في `SideThobeView.tsx` ويجب الالتزام به في أي شخصية مخصصة مثل `ModestWifeSilhouette`).
+5. **الهوية البصرية الموحّدة — خلفيات مبنية بالكود 100% (`True 2.5D Stage-Lock`) وأصوات انتقالات حلال:**
+   - **ممنوع استخدام صور للخلفيات (`bgImage={undefined}` · صفر صور `bg-*.jpg`):** ابنِ خلفية كل مشهد بالكود (`components/SceneBackdrops.tsx`) بأسلوب **Matte Painterly Gouache / Flat Minimal Luminous** متناسب مع مضمون المشهد (مع `useId()` لكل معرّف SVG، وظلال `<WallCastShadow />` و`<PropGroundShadow />`، وهاتف مستلقٍ `placement="tabletopFlat" | "tabletopFaceDown"`، ومنع رموز HUD/الرادار التقنية واستبدالها بـ `SacredMetaphors.tsx`).
+   - **الربط الفيزيائي الموحّد مع توسيط وحركة الكاميرا (`True 2.5D Stage-Lock`):**
+     - ضع السماء البعيدة والغيوم والغروب والقباب الخارجية في `background` (`0.32×`) لتظهر حية عبر فتحات أقواس ونوافذ حقيقية (`fillRule="evenodd"`).
+     - ضع **عمارة المكان الفعلية** (`*Stage`: الجدران، الأقواس، رفوف الكوات، رفوف المكتبة، الطاولة، الأرضية، السجادة، البركة) في `midground` (`1.00×`) مباشرة خلف الشخصيات والعناصر بحيث تتفاعل الخلفية مع أي تقريب أو توسيط أو `Pan` دون أن تطفو أي شخصية أو أداة فوق الأرضية أو الرفوف أبداً!
+     - أضف أطراف أقواس/أعمدة أمامية خفيفة في `foreground` (`1.55×` خارج `x ∈ [176, 904]`) لعمق سينمائي ثلاثي الطبقات.
+   - تنويع أحجام اللقطات عبر `SHOT_PRESETS` و`transitionBetweenShots()`، واختيار الانتقالات المناسبة لطبيعة كل مشهد ومزاجه من **الكتالوج الرسمي المعتمد للانتقالات الثلاثين (`01–30`)** الموثّق في [`.agent/rules/transitions-catalog.md`](.agent/rules/transitions-catalog.md) والمُصدَّر عبر `OFFICIAL_TRANSITION_CATALOG` / `createOfficialTransition()` / `recommendTransitionsForMood()` (جميعها **أحادية التركيب `1×` وداعمة لـ `RTL` افتراضياً**: `01 Walk-In`، `02 Running Match`، `03 Doorway`، `04 Story Reveal`، `05 Look & Reveal`، `06 Punch Zoom`، `07 Zoom Out`، `08 Whip Pan`، `09 Tracking`، `10 Tilt Reveal`، `11 Morph`، `12 Shape Wipe`، `13 Draw-On`، `14 Paper Cut`، `15 Particle Transformation`، `16 Foreground Wipe`، `17 Day to Night`، `18 Parallax`، `19 Iris`، `20 Environmental Sweep`، `21 Flash`، `22 Shadow Reveal`، `23 Motion Blur`، `24 Silhouette Fade`، `25 Split Screen`، `26 3D Rotation`، `27 Page Flip`، `28 Speed Ramp`، `29 Fly Through`، `30 Graphic Match Cut`)، بمزج متوازن مع **القطع النظيف (`Hard Cut`)** أو انتقالات `v10` الأساسية (`dipToEspressoTransition`، `warmLightWashTransition`، `rtlForwardSlideTransition`) — دون إفراط صاخب وتوثيق الانتقال المختار برقمه في `storyboard.md`.
+   - **أصوات الانتقالات الإلزامية (`Mandatory Audible Transition SFX`) والصوت الحلال 100%:** يجب إقران **كل انتقال بين المشاهد** بصوت انتقال حلال واضح ومسموع ومضبوط النعومة بلا نقرات عبر **`buildTransitionSfxCues()`** + `<FadedSfxTrack />` (بمستوى مسموع `volume = 0.14–0.20` وتقدمة `preLapSec = 0.06` وخفض لطيف تحت الكلام `duckStrength = 0.22`) إلى جانب `<DuckedAtmosphereBed />` و`createRmsLookup()` (**يُمنع `ding.wav` وكل الآلات الموسيقية**).
+6. **الشعار، الخاتمة، وخط الإنتاج المؤتمت (`v10.1 CLI`):**
+   - علامة مائية أعلى اليمين بمناطق أمان محدثة: `<TopCornerSignature outroStartFrame={starts.outro} />` (`top=188`، `logoHeight=60`، هامش سفلي مقلَّص `bottomUiInset=340` → `bottomSafeY=1580`).
+   - خاتمة تحافظ على الـ Retention: `<SnappyStingOutro mode="luminous-float" anchorYPercent={34} />` (`30f` @ `30fps`، حلقات موسّعة `r=188/214`، مضادة للـ Banding، بصوت `logoSilkBloom`).
+   - الأوامر القياسية (من داخل مجلد `remotion/`):
+     ```bash
+     cd remotion
+     npm run setup:ui          # واجهة بصرية محلية لرفع شعار القناة وتحديد نوع المحتوى والألوان
+     npm run setup             # أو الإعداد التفاعلي عبر الطرفية (CLI)
+     npm run new -- <slug> --title="<عنوان>" --speaker="<المتحدث>" --mood=serenity
+     node scripts/prepare-v4-audio.mjs "../00_inbox/<input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
+     npm run lint:policy -- <slug>
+     npm run typecheck && npm run test:physics
      node scripts/fast-qa-stills.mjs <slug> "<qa-dir>" 0,90,300,600 --safezones
-     npm.cmd run export -- <slug> --pack
+     npm run export -- <slug> --pack
      ```

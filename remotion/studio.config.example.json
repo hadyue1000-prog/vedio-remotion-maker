@@ -1,0 +1,63 @@
+{
+  "$schema": "./studio.config.schema.json",
+  "schemaVersion": "1.0",
+  "channel": {
+    "name": "قناتك هنا",
+    "nameEn": "Your Channel",
+    "slugPrefix": "mychannel",
+    "tagline": "Visual storytelling & motion cinema",
+    "language": "ar",
+    "direction": "rtl",
+    "contentType": "self-development",
+    "contentTypeCustom": ""
+  },
+  "brand": {
+    "logoFile": "brand/logo.png",
+    "showWatermark": true,
+    "watermarkPosition": "top-right",
+    "watermarkHeight": 60,
+    "watermarkOpacity": 0.78,
+    "showProgressBar": true,
+    "outroEnabled": true,
+    "outroMode": "luminous-float",
+    "outroAnchorYPercent": 34,
+    "colors": {
+      "primary": "#3FA885",
+      "accent": "#B8E6D4",
+      "glow": "#9CF6D6",
+      "backgroundDark": "#0E1615",
+      "surfaceDark": "#162220",
+      "backgroundLight": "#F2F8F6"
+    }
+  },
+  "contentProfile": {
+    "defaultMood": "hope",
+    "visualStyle": "pure-visual-2.5d",
+    "characterMode": "faceless-modern",
+    "defaultGarment": "legacy",
+    "defaultHeadwear": "none",
+    "defaultThobePreset": "slate",
+    "allowOnScreenText": true,
+    "allowFacialFeatures": false,
+    "audioPolicy": "ambient-sfx",
+    "outroSound": "halal:logoSilkBloom"
+  },
+  "video": {
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "publishing": {
+    "defaultSpeaker": "",
+    "creditLabel": "المقدّم",
+    "descriptionFooter": "اشترك في القناة وشارك المقطع لتعمّ الفائدة.",
+    "hashtags": [
+      "#تطوير_الذات",
+      "#عادات",
+      "#قصص",
+      "#محتوى_هادف",
+      "#شورتس"
+    ]
+  }
+}

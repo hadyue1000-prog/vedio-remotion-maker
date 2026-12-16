@@ -29,10 +29,12 @@ import {
   createSingleProjectEntry,
   detectBrowser,
 } from './browser-detect.mjs';
+import { loadStudioConfig } from './studio-config-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
+const studioCfg = loadStudioConfig(REMOTION_ROOT);
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));
@@ -71,6 +73,9 @@ const entry = useFullRoot
   : createSingleProjectEntry(REMOTION_ROOT, slug);
 const { browserExecutable, chromeMode } = detectBrowser();
 let serveUrl = null;
+let expectedWidth = studioCfg.video.width || 1080;
+let expectedHeight = studioCfg.video.height || 1920;
+let expectedFps = studioCfg.video.fps || 30;
 
 try {
   console.log(
@@ -88,6 +93,9 @@ try {
     chromeMode,
     chromiumOptions: { gl: 'angle' },
   });
+  expectedWidth = composition.width;
+  expectedHeight = composition.height;
+  expectedFps = composition.fps;
 
   console.log(
     `[2/4] Rendering "${slug}" (${composition.durationInFrames}f @ ${composition.fps}fps, ${composition.width}x${composition.height}, concurrency=${concurrency}, ${usePngFrames ? 'lossless PNG' : 'JPEG q96'}, ${skipNormalize ? 'direct' : 'near-lossless CRF 12 intermediate'})...`
@@ -210,7 +218,7 @@ const sizeMb = (Number(probe.format?.size || 0) / (1024 * 1024)).toFixed(2);
 const audioKbps = aStream.bit_rate ? `${Math.round(Number(aStream.bit_rate) / 1000)}k` : '?';
 const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
 
-console.log('\n=== Sabeel Studio v10.0 Export Audit ===');
+console.log(`\n=== ${studioCfg.channel.nameEn} Studio v10.2 Export Audit ===`);
 console.log(`Output          : ${finalMp4} (${sizeMb} MB)`);
 console.log(
   `Video           : ${vStream.codec_name} | ${vStream.width}x${vStream.height} | ${vStream.r_frame_rate} fps | ${vStream.pix_fmt} (${vStream.color_range ?? 'n/a'}/${vStream.color_space ?? 'n/a'}) | ${vStream.nb_frames}f`
@@ -222,8 +230,8 @@ console.log(
 console.log(`Total Time      : ${elapsedSec}s`);
 
 const checks = {
-  okRes: vStream.width === 1080 && vStream.height === 1920,
-  okFps: vStream.r_frame_rate === '30/1',
+  okRes: vStream.width === expectedWidth && vStream.height === expectedHeight,
+  okFps: vStream.r_frame_rate === `${expectedFps}/1`,
   okPix: vStream.pix_fmt === 'yuv420p',
   okRange: vStream.color_range === 'tv',
   okSpace: vStream.color_space === 'bt709',

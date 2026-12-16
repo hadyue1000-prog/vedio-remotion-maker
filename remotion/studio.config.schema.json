@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hadyue1000-prog/vedio-remotion-maker/studio.config.schema.json",
+  "title": "Remotion Expressive Cinema Studio — Channel Configuration",
+  "description": "Single source of truth for channel branding, logo, content niche, language/direction, creative policy, and video format.",
+  "type": "object",
+  "required": ["channel", "brand", "contentProfile", "video"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "default": "1.0" },
+    "channel": {
+      "type": "object",
+      "required": ["name", "nameEn", "language", "direction", "contentType"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Primary display name of your channel (Arabic or any native language)."
+        },
+        "nameEn": {
+          "type": "string",
+          "description": "English / Latin channel name used in logs and metadata."
+        },
+        "slugPrefix": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,24}$",
+          "description": "Default kebab-case prefix for new project slugs (e.g. 'mychannel')."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Short description of your channel's mission and tone."
+        },
+        "language": {
+          "type": "string",
+          "description": "ISO 639-1 language code (e.g. 'ar', 'en', 'fr', 'tr', 'ur', 'id')."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["rtl", "ltr"],
+          "description": "Visual storytelling & UI reading direction ('rtl' for Arabic/Urdu/Hebrew, 'ltr' for English/French/etc.)."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": [
+            "islamic-reflections",
+            "storytelling-drama",
+            "self-development",
+            "business-finance",
+            "tech-science",
+            "history-documentary",
+            "education-tips",
+            "custom"
+          ],
+          "description": "Content niche preset that tailors storytelling prompts, policies, palette, and publishing templates."
+        },
+        "contentTypeCustom": {
+          "type": "string",
+          "description": "Custom niche description when contentType is 'custom' (or extra creative notes)."
+        }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "required": ["logoFile", "colors"],
+      "properties": {
+        "logoFile": {
+          "type": "string",
+          "description": "Relative path inside remotion/public/ (e.g. 'brand/logo.png' or 'shared/sabeel-logo.png')."
+        },
+        "showWatermark": { "type": "boolean", "default": true },
+        "watermarkPosition": {
+          "type": "string",
+          "enum": ["top-right", "top-left"],
+          "default": "top-right"
+        },
+        "watermarkHeight": { "type": "number", "minimum": 24, "maximum": 140, "default": 60 },
+        "watermarkOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.78 },
+        "showProgressBar": { "type": "boolean", "default": true },
+        "outroEnabled": { "type": "boolean", "default": true },
+        "outroMode": {
+          "type": "string",
+          "enum": ["luminous-float", "overlay", "full"],
+          "default": "luminous-float"
+        },
+        "outroAnchorYPercent": { "type": "number", "minimum": 15, "maximum": 85, "default": 34 },
+        "colors": {
+          "type": "object",
+          "required": ["primary", "accent", "glow", "backgroundDark", "surfaceDark", "backgroundLight"],
+          "properties": {
+            "primary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "glow": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "backgroundDark": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "surfaceDark": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "backgroundLight": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+          }
+        }
+      }
+    },
+    "contentProfile": {
+      "type": "object",
+      "properties": {
+        "defaultMood": {
+          "type": "string",
+          "enum": ["serenity", "sorrow", "awe", "hope", "comedic", "neutral"],
+          "default": "serenity"
+        },
+        "visualStyle": {
+          "type": "string",
+          "enum": ["pure-visual-2.5d", "editorial-motion", "kinetic-explainer"],
+          "default": "pure-visual-2.5d"
+        },
+        "characterMode": {
+          "type": "string",
+          "enum": ["faceless-thobe", "faceless-modern", "motion-graphics-only"],
+          "default": "faceless-thobe"
+        },
+        "defaultGarment": {
+          "type": "string",
+          "enum": ["thobe", "legacy"],
+          "default": "thobe"
+        },
+        "defaultHeadwear": {
+          "type": "string",
+          "enum": ["none", "taqiyah", "ghutra"],
+          "default": "none"
+        },
+        "defaultThobePreset": {
+          "type": "string",
+          "enum": ["ivory", "sand", "midnight", "charcoal", "slate"],
+          "default": "ivory"
+        },
+        "allowOnScreenText": {
+          "type": "boolean",
+          "default": false,
+          "description": "false = 100% pure visual cinema (no titles/captions); true = permits kinetic text & captions."
+        },
+        "allowFacialFeatures": {
+          "type": "boolean",
+          "default": false,
+          "description": "false = 100% faceless aniconic characters; true = relaxed policy."
+        },
+        "audioPolicy": {
+          "type": "string",
+          "enum": ["halal-no-music", "ambient-sfx", "free"],
+          "default": "halal-no-music"
+        },
+        "outroSound": {
+          "type": "string",
+          "default": "halal:logoSilkBloom",
+          "description": "Sound asset ref ('halal:logoSilkBloom', 'studio:swooshShort', or 'none')."
+        }
+      }
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16", "16:9", "1:1", "4:5"],
+          "default": "9:16"
+        },
+        "width": { "type": "integer", "minimum": 360, "maximum": 3840, "default": 1080 },
+        "height": { "type": "integer", "minimum": 360, "maximum": 3840, "default": 1920 },
+        "fps": { "type": "integer", "enum": [24, 25, 30, 60], "default": 30 }
+      }
+    },
+    "publishing": {
+      "type": "object",
+      "properties": {
+        "defaultSpeaker": { "type": "string", "default": "" },
+        "creditLabel": { "type": "string", "default": "المتحدث" },
+        "descriptionFooter": { "type": "string" },
+        "hashtags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

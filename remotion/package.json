@@ -4,6 +4,8 @@
   "description": "Sabeel v10.0 Pure Visual Expressive Cinema Studio (30fps Native — Zero Text, Faceless)",
   "main": "src/index.ts",
   "scripts": {
+    "setup": "node scripts/setup-channel.mjs",
+    "setup:ui": "node scripts/setup-ui.mjs",
     "dev": "remotion studio src/index.ts",
     "build": "remotion bundle src/index.ts",
     "render": "remotion render src/index.ts",

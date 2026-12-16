@@ -13,53 +13,86 @@ import {
 import { BRAND_THEME } from './brandTheme';
 import { CameraRig } from './CameraRig';
 import { ParticleField } from './ParticleField';
+import { STUDIO_CONFIG, hexToRgba } from './studioConfig';
 
 export interface SnappyStingOutroProps {
-  /** Optional scale multiplier for the central Sabeel emblem (default `1`) */
+  /** Optional scale multiplier for the central channel emblem (default `1`) */
   logoScale?: number;
+  /** Optional custom logo URL override (defaults to `BRAND_THEME.assets.logoPath` from `studio.config.json`) */
+  logoSrc?: string;
   /**
    * Presentation mode:
    * - `'luminous-float'`: v10 retention-friendly mode — floats emblem cleanly over a soft warm radial cushion
    *   (`0.46` max scrim, NO abrupt 94% black swipe-away wall!) preserving final scene warmth & loopability.
-   * - `'overlay'`: classic translucent espresso scrim overlapping final 1.0s (upgraded with anti-banding dither)
+   * - `'overlay'`: classic translucent dark scrim overlapping final 1.0s (upgraded with anti-banding dither)
    * - `'full'` (legacy default): standalone dark minimalist closing sting
    */
   mode?: 'full' | 'overlay' | 'luminous-float';
   /**
    * Vertical anchor center in percent (`0..100`).
-   * Default `50` (`38` recommended in `'luminous-float'` to nestle cleanly inside upper architectural negative space
+   * Default `50` (`34–40` recommended in `'luminous-float'` to nestle cleanly inside upper architectural negative space
    * above characters without covering their head!).
    */
   anchorYPercent?: number;
-  /** Optional override for the outro logo audio asset (defaults to silky halal `logoSilkBloom`) */
+  /** Optional override for the outro logo audio asset (defaults to `STUDIO_CONFIG.contentProfile.outroSound`) */
   soundSrc?: string;
   /** Audio volume for the silky logo bloom (default `0.34`, calm and never jarring) */
   soundVolume?: number;
   /** Set true to mute built-in outro audio if handled externally */
   muteSound?: boolean;
+  /** Explicitly show/hide the outro (defaults to `STUDIO_CONFIG.brand.outroEnabled`) */
+  enabled?: boolean;
+}
+
+function resolveDefaultOutroSound(): string | null {
+  const ref = (STUDIO_CONFIG.contentProfile.outroSound || '').trim();
+  if (!ref || ref === 'none' || ref === 'mute') return null;
+  if (ref.startsWith('halal:')) {
+    const key = ref.slice('halal:'.length) as keyof typeof BRAND_THEME.assets.halalFoley;
+    return BRAND_THEME.assets.halalFoley[key] ?? BRAND_THEME.assets.halalFoley.logoSilkBloom;
+  }
+  if (ref.startsWith('studio:')) {
+    const key = ref.slice('studio:'.length) as keyof typeof BRAND_THEME.assets.studioSfx;
+    return BRAND_THEME.assets.studioSfx[key] ?? BRAND_THEME.assets.halalFoley.logoSilkBloom;
+  }
+  return BRAND_THEME.assets.halalFoley.logoSilkBloom;
 }
 
 /**
- * Sabeel v10.0 Fast Minimalist Closing Emblem Sting (1.00s / 30f @ 30fps canonical)
- * - Widened astrolabe rings (`r=188 / 214` in `640×640` viewBox) so dashed rings NEVER touch or clip «سبيل» or arch tip!
- * - New retention-friendly `mode="luminous-float"` + `anchorYPercent` (avoids dark black screen & character decapitation!)
- * - 7-stop smooth radial halo + preloaded anti-banding film grain dither (eliminates 8-bit H.264 banding!)
- * - Automatic 4-frame trailing audio fade-out so `logoSilkBloom` never clicks on early clip end.
+ * Channel-Aware Fast Minimalist Closing Emblem Sting (1.00s / 30f @ 30fps canonical)
+ * - Dynamically adapts logo, halo/ring/particle palette, RTL/LTR sheen sweep & sound from `studio.config.json`.
+ * - Widened astrolabe rings (`r=188 / 214` in `640×640` viewBox) so dashed rings NEVER touch or clip the emblem.
+ * - Retention-friendly `mode="luminous-float"` + `anchorYPercent` (avoids dark black screen & character decapitation).
+ * - 7-stop smooth radial halo + preloaded anti-banding film grain dither (eliminates 8-bit H.264 banding).
+ * - Automatic trailing audio fade-out so outro audio never clicks on early clip end.
  */
 export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
   logoScale = 1,
+  logoSrc = BRAND_THEME.assets.logoPath,
   mode = 'full',
   anchorYPercent,
-  soundSrc = BRAND_THEME.assets.halalFoley.logoSilkBloom,
+  soundSrc,
   soundVolume = 0.34,
   muteSound = false,
+  enabled = STUDIO_CONFIG.brand.outroEnabled,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+
+  if (!enabled) return null;
+
   const tSec = frame / Math.max(1, fps);
   const totalSec = Math.max(0.5, durationInFrames / Math.max(1, fps));
 
   const resolvedAnchorY = anchorYPercent ?? (mode === 'luminous-float' ? 40 : 50);
+  const resolvedSoundSrc = soundSrc !== undefined ? soundSrc : resolveDefaultOutroSound();
+
+  const primaryHex = BRAND_THEME.colors.primary;
+  const accentHex = BRAND_THEME.colors.accentGold;
+  const glowHex = STUDIO_CONFIG.brand.colors.glow;
+  const bgDarkHex = BRAND_THEME.colors.backgroundDark;
+  const surfaceDarkHex = BRAND_THEME.colors.surfaceDark;
+  const isRtl = BRAND_THEME.direction === 'rtl';
 
   const logoPop = spring({
     frame,
@@ -73,8 +106,9 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
       extrapolateRight: 'clamp',
     }) * logoScale;
 
-  // Arabic RTL specular glint sweeps RIGHT -> LEFT across «سبيل» (س → ب → ي → ل)
-  const sweepX = interpolate(tSec, [0.1, Math.min(0.68, totalSec * 0.68)], [145, -125], {
+  // Specular glint sweeps RIGHT -> LEFT in RTL or LEFT -> RIGHT in LTR
+  const sweepRange = isRtl ? [145, -125] : [-125, 145];
+  const sweepX = interpolate(tSec, [0.1, Math.min(0.68, totalSec * 0.68)], sweepRange, {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -96,7 +130,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
   const soundDur = Math.min(durationInFrames, Math.max(1, Math.round(fps * 1.0)));
   const fadeOutFrames = Math.min(5, Math.max(2, Math.floor(soundDur * 0.2)));
 
-  // Grain dither jitter breaks 8-bit yuv420p gradient banding inside dark golden halos
+  // Grain dither jitter breaks 8-bit yuv420p gradient banding inside dark halos
   const grainStep = Math.floor(tSec * 24);
   const grainX = (grainStep * 73) % 256;
   const grainY = (grainStep * 131) % 256;
@@ -128,7 +162,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
           overflow: 'visible',
         }}
       >
-        {/* 7-stop ultra-smooth 900×900 golden radial halo reaching 0% well inside bounds (anti-banding!) */}
+        {/* 7-stop ultra-smooth 900×900 brand radial halo reaching 0% well inside bounds (anti-banding!) */}
         <div
           style={{
             position: 'absolute',
@@ -141,12 +175,12 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
             pointerEvents: 'none',
             background:
               mode === 'luminous-float'
-                ? 'radial-gradient(circle, rgba(16, 12, 9, 0.62) 0%, rgba(28, 20, 14, 0.44) 24%, rgba(255, 224, 148, 0.16) 40%, rgba(186, 133, 94, 0.08) 56%, rgba(186, 133, 94, 0.025) 72%, rgba(186, 133, 94, 0) 88%)'
-                : 'radial-gradient(circle, rgba(255, 226, 148, 0.30) 0%, rgba(242, 210, 152, 0.21) 16%, rgba(224, 186, 136, 0.13) 32%, rgba(186, 133, 94, 0.07) 48%, rgba(154, 108, 74, 0.03) 64%, rgba(120, 82, 54, 0.008) 78%, rgba(120, 82, 54, 0) 92%)',
+                ? `radial-gradient(circle, ${hexToRgba(bgDarkHex, 0.62)} 0%, ${hexToRgba(surfaceDarkHex, 0.44)} 24%, ${hexToRgba(glowHex, 0.16)} 40%, ${hexToRgba(primaryHex, 0.08)} 56%, ${hexToRgba(primaryHex, 0.025)} 72%, ${hexToRgba(primaryHex, 0)} 88%)`
+                : `radial-gradient(circle, ${hexToRgba(glowHex, 0.3)} 0%, ${hexToRgba(accentHex, 0.21)} 16%, ${hexToRgba(accentHex, 0.13)} 32%, ${hexToRgba(primaryHex, 0.07)} 48%, ${hexToRgba(primaryHex, 0.03)} 64%, ${hexToRgba(primaryHex, 0.008)} 78%, ${hexToRgba(primaryHex, 0)} 92%)`,
           }}
         />
 
-        {/* Delicate expanding golden ripple ring (widened to clear emblem generously) */}
+        {/* Delicate expanding brand ripple ring (widened to clear emblem generously) */}
         <div
           style={{
             position: 'absolute',
@@ -156,13 +190,13 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
             height: 440,
             transform: `translate(-50%, -50%) scale(${(0.76 + ringExpand * 0.72).toFixed(4)})`,
             borderRadius: '50%',
-            border: '2px solid rgba(255, 228, 156, 0.82)',
+            border: `2px solid ${hexToRgba(glowHex, 0.82)}`,
             opacity: (1 - ringExpand) * 0.72,
             pointerEvents: 'none',
           }}
         />
 
-        {/* Dual counter-rotating minimalist astrolabe rings — widened (`r=188/214`) so they NEVER touch «سبيل»! */}
+        {/* Dual counter-rotating minimalist rings — widened (`r=188/214`) so they NEVER touch the emblem! */}
         <svg
           width="640"
           height="640"
@@ -182,7 +216,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
             cy="320"
             r="214"
             fill="none"
-            stroke="rgba(255, 224, 138, 0.44)"
+            stroke={hexToRgba(glowHex, 0.44)}
             strokeWidth="1.8"
             strokeDasharray="18 14"
             strokeDashoffset={-tSec * 145}
@@ -192,7 +226,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
             cy="320"
             r="188"
             fill="none"
-            stroke="rgba(230, 201, 168, 0.34)"
+            stroke={hexToRgba(accentHex, 0.34)}
             strokeWidth="1.4"
             strokeDasharray="8 11"
             strokeDashoffset={tSec * 104}
@@ -211,14 +245,14 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
           }}
         >
           <Img
-            src={BRAND_THEME.assets.logoPath}
+            src={logoSrc}
             alt=""
             style={{
               width: 222,
+              maxHeight: 222,
               height: 'auto',
               objectFit: 'contain',
-              filter:
-                'drop-shadow(0 0 24px rgba(255, 224, 138, 0.38)) drop-shadow(0 0 52px rgba(186, 133, 94, 0.22)) drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72))',
+              filter: `drop-shadow(0 0 24px ${hexToRgba(glowHex, 0.38)}) drop-shadow(0 0 52px ${hexToRgba(primaryHex, 0.22)}) drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72))`,
             }}
           />
 
@@ -228,8 +262,8 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
               position: 'absolute',
               inset: 36,
               pointerEvents: 'none',
-              WebkitMaskImage: `url(${BRAND_THEME.assets.logoPath})`,
-              maskImage: `url(${BRAND_THEME.assets.logoPath})`,
+              WebkitMaskImage: `url(${logoSrc})`,
+              maskImage: `url(${logoSrc})`,
               WebkitMaskSize: 'contain',
               maskSize: 'contain',
               WebkitMaskRepeat: 'no-repeat',
@@ -243,7 +277,7 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
               style={{
                 position: 'absolute',
                 inset: -24,
-                transform: `translateX(${sweepX.toFixed(1)}%) skewX(20deg)`,
+                transform: `translateX(${sweepX.toFixed(1)}%) skewX(${isRtl ? 20 : -20}deg)`,
                 background:
                   'linear-gradient(90deg, transparent 0%, rgba(255, 246, 218, 0.48) 50%, transparent 100%)',
               }}
@@ -277,10 +311,10 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
   );
 
   const audioNode =
-    !muteSound && soundVolume > 0 ? (
+    !muteSound && soundVolume > 0 && resolvedSoundSrc ? (
       <Sequence from={0} durationInFrames={soundDur}>
         <Audio
-          src={soundSrc}
+          src={resolvedSoundSrc}
           volume={(f) => {
             const fadeIn = Math.min(1, f / 2);
             const fadeOut =
@@ -296,16 +330,16 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
   if (mode === 'luminous-float') {
     return (
       <AbsoluteFill style={{ pointerEvents: 'none', zIndex: 60, overflow: 'visible' }}>
-        {/* Soft warm cushion preserving final scene warmth & avoiding harsh black swipe-away! */}
+        {/* Soft cushion preserving final scene warmth & avoiding harsh black swipe-away! */}
         <AbsoluteFill
           style={{
             opacity: scrimFade,
-            background: `radial-gradient(ellipse 74% 48% at 50% ${resolvedAnchorY}%, rgba(16, 12, 9, 0.56) 0%, rgba(14, 10, 8, 0.34) 48%, rgba(10, 7, 5, 0.14) 100%)`,
+            background: `radial-gradient(ellipse 74% 48% at 50% ${resolvedAnchorY}%, ${hexToRgba(bgDarkHex, 0.56)} 0%, ${hexToRgba(bgDarkHex, 0.34)} 48%, ${hexToRgba(bgDarkHex, 0.14)} 100%)`,
           }}
         />
         <ParticleField
-          color="#FFE49C"
-          secondaryColor="#BA855E"
+          color={glowHex}
+          secondaryColor={primaryHex}
           count={18}
           speed={1.05}
           seedOffset={91}
@@ -325,12 +359,12 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
         <AbsoluteFill
           style={{
             opacity: scrimFade,
-            background: `radial-gradient(ellipse at 50% ${resolvedAnchorY}%, rgba(16, 12, 10, 0.68) 0%, rgba(12, 9, 8, 0.78) 56%, rgba(8, 6, 5, 0.86) 100%)`,
+            background: `radial-gradient(ellipse at 50% ${resolvedAnchorY}%, ${hexToRgba(bgDarkHex, 0.68)} 0%, ${hexToRgba(bgDarkHex, 0.78)} 56%, ${hexToRgba(bgDarkHex, 0.86)} 100%)`,
           }}
         />
         <ParticleField
-          color="#FFE49C"
-          secondaryColor="#BA855E"
+          color={glowHex}
+          secondaryColor={primaryHex}
           count={24}
           speed={1.15}
           seedOffset={91}
@@ -345,8 +379,8 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
   return (
     <CameraRig theme="dark" zoomFrom={1.0} zoomTo={1.045} tiltStrength={0.55}>
       <ParticleField
-        color="#FFE49C"
-        secondaryColor="#BA855E"
+        color={glowHex}
+        secondaryColor={primaryHex}
         count={30}
         speed={1.2}
         seedOffset={91}

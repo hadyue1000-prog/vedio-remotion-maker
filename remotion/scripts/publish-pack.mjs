@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Sabeel Studio v10.0 — Automated Social Publishing Pack Generator
+ * Expressive Cinema Studio v10.2 — Channel-Aware Social Publishing Pack Generator
+ *
+ * Reads `remotion/studio.config.json` automatically to tailor channel name, language (AR/EN),
+ * credit label, audio policy note, description footer, and hashtags!
  *
  * Creates `remotion/out/<slug>-pack/` from a finished export (`remotion/out/<slug>.mp4`):
- *   - `cover.png`  : Crisp text-free 1080x1920 cinema cover frame (for Reels Grid / TikTok Profile)
- *   - `publish.md` : Arabic upload sheet (3 hook-title slots, structured description with speaker credit
- *                    read from `source.json`, hashtags, pinned comment CTA, and ffprobe/LUFS stats)
+ *   - `cover.png`  : Crisp cover frame extracted from the rendered MP4
+ *   - `publish.md` : Ready-to-upload sheet with hook-title slots, structured description,
+ *                    hashtags, pinned comment CTA, and ffprobe/LUFS stats
  *
  * Usage:
  *   node scripts/publish-pack.mjs <slug> [--cover-sec=2.0] [--out-dir=<path>]
@@ -14,10 +17,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadStudioConfig } from './studio-config-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
+
+const studioCfg = loadStudioConfig(REMOTION_ROOT);
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));
@@ -85,9 +91,15 @@ execFileSync(
   { stdio: 'inherit' }
 );
 
-// Load optional source.json attribution
+const isArabic = studioCfg.channel.language === 'ar';
 const sourcePath = path.join(REMOTION_ROOT, 'src', 'projects', slug, 'source.json');
-let meta = { titleAr: slug, speaker: '— أضف اسم المتحدث —', lectureTitle: '', sourceUrl: '', musicChecked: false };
+let meta = {
+  titleAr: slug,
+  speaker: studioCfg.publishing.defaultSpeaker || (isArabic ? '— أضف اسم المتحدث —' : '— Add speaker/host —'),
+  lectureTitle: '',
+  sourceUrl: '',
+  musicChecked: studioCfg.contentProfile.audioPolicy !== 'halal-no-music',
+};
 if (fs.existsSync(sourcePath)) {
   try {
     meta = { ...meta, ...JSON.parse(fs.readFileSync(sourcePath, 'utf8')) };
@@ -96,20 +108,22 @@ if (fs.existsSync(sourcePath)) {
   }
 }
 
-const durationWarn =
-  durationSec > 60
-    ? `> تنبيه: مدة الفيديو \`${durationSec.toFixed(2)}s\` تتجاوز \`60s\` — مناسبة ليوتيوب شورتس (حتى 3 دقائق) وتيك توك وريلز، لكن راقب نسبة الإكمال.\n\n`
-    : '';
+const hashtagsLine = studioCfg.publishing.hashtags.join(' ');
+const creditLabel = studioCfg.publishing.creditLabel || (isArabic ? 'المتحدث' : 'Speaker');
+const isHalal = studioCfg.contentProfile.audioPolicy === 'halal-no-music';
+const footer = studioCfg.publishing.descriptionFooter;
 
-const publishMd = `# حزمة النشر — ${meta.titleAr} (\`${slug}\`)
+const publishMd = isArabic
+  ? `# حزمة النشر — ${meta.titleAr} (\`${slug}\`)
 
-${durationWarn}## 1. الملفات الجاهزة
+${durationSec > 60 ? `> تنبيه: مدة الفيديو \`${durationSec.toFixed(2)}s\` تتجاوز \`60s\` — مناسبة ليوتيوب شورتس (حتى 3 دقائق) وتيك توك وريلز، لكن راقب نسبة الإكمال.\n\n` : ''}## 1. الملفات الجاهزة
 - **الفيديو النهائي:** \`remotion/out/${slug}.mp4\` (\`${sizeMb} MB\`)
-- **صورة الغلاف (1080×1920 نظيفة بلا نص):** \`cover.png\` *(مأخوذة عند \`${coverSec.toFixed(2)}s\` — غيّرها بـ \`--cover-sec=X\`)*
+- **صورة الغلاف (\`${v.width}×${v.height}\`):** \`cover.png\` *(مأخوذة عند \`${coverSec.toFixed(2)}s\` — غيّرها بـ \`--cover-sec=X\`)*
 
 ## 2. مواصفات البث المعتمدة
 | المعيار | القيمة |
 |---|---|
+| القناة | \`${studioCfg.channel.name}\` (\`${studioCfg.channel.contentType}\`) |
 | الدقة والإطارات | \`${v.width}×${v.height}\` · \`${v.r_frame_rate} fps\` |
 | الترميز والألوان | \`${v.codec_name}\` · \`${v.pix_fmt}\` (\`${v.color_range ?? 'n/a'}/${v.color_space ?? 'n/a'}\`) |
 | الصوت | \`${a.codec_name}\` \`${a.bit_rate ? Math.round(Number(a.bit_rate) / 1000) + 'k' : '?'}\` · \`${a.sample_rate} Hz\` · \`${a.channels}ch\` |
@@ -117,36 +131,69 @@ ${durationWarn}## 1. الملفات الجاهزة
 | علوّ الصوت | \`${iLufs}\` · True Peak: \`${tpDbfs}\` |
 
 ## 3. مقترحات العنوان / الخطّاف (اختر الأقوى ≤ 55 حرفاً)
-1. **فضول/سؤال:** *(مثال: لحظة واحدة تغيّر نظرتك للخلوة...)*
+1. **فضول/سؤال:** *(اكتب خطّافاً يثير الفضول)*
 2. **صريح/مباشر:** ${meta.titleAr}
-3. **تأملي/قصصي:** *(مثال: مشهد صامت سيبقى في قلبك طويلاً)*
+3. **قصصي/تأملي:** *(اكتب جملة قصيرة معبّرة)*
 
-## 4. الوصف المقترح (YouTube Shorts / Reels / TikTok)
+## 4. الوصف المقترح (YouTube / Reels / TikTok)
 \`\`\`text
 ${meta.titleAr}
 
-مقطع بصري تعبيري من إنتاج قناة «سبيل» (بدون موسيقى).
-المتحدث: ${meta.speaker}${meta.lectureTitle ? `\nالمحاضرة: ${meta.lectureTitle}` : ''}${meta.sourceUrl ? `\nالمصدر: ${meta.sourceUrl}` : ''}
+مقطع بصري من إنتاج قناة «${studioCfg.channel.name}»${isHalal ? ' (بدون موسيقى)' : ''}.
+${creditLabel}: ${meta.speaker}${meta.lectureTitle ? `\nالعنوان الأصلي: ${meta.lectureTitle}` : ''}${meta.sourceUrl ? `\nالمصدر: ${meta.sourceUrl}` : ''}${footer ? `\n\n${footer}` : ''}
 
-شارك المقطع مع من تحب له الخير، فالدالّ على الخير كفاعله.
-
-#سبيل #مواعظ #رقائق #تأملات #محتوى_هادف #شورتس
+${hashtagsLine}
 \`\`\`
 
 ## 5. تعليق مثبّت مقترح (\`Pinned Comment CTA\`)
-> *(اكتب سؤالاً قصيراً صادقاً يحفّز التأمّل والرد في التعليقات دون تكلّف)*
+> *(اكتب سؤالاً قصيراً صادقاً يحفّز التفاعل في التعليقات)*
 
 ## 6. قائمة فحص سريعة قبل الرفع
-- [ ] التحقق من خلوّ الصوت الأصلي من الموسيقى/الحقوق (\`musicChecked: ${meta.musicChecked}\`)
-- [ ] تعيين \`cover.png\` كغلاف لشبكة Reels وTikTok
+${isHalal ? `- [ ] التحقق من خلوّ الصوت من الموسيقى/الحقوق (\`musicChecked: ${meta.musicChecked}\`)\n` : ''}- [ ] تعيين \`cover.png\` كغلاف للمقطع
 - [ ] مراجعة لقطات \`--safezones\` للتأكد من عدم تداخل الشعار أو العنصر البؤري مع أزرار المنصة
-- [ ] ذكر اسم المتحدث في الوصف لحماية القناة وأمانة النسبة
+- [ ] التأكد من دقة بيانات النسبة والمصدر في الوصف
+`
+  : `# Publishing Pack — ${meta.titleAr} (\`${slug}\`)
+
+## 1. Ready Assets
+- **Master Video:** \`remotion/out/${slug}.mp4\` (\`${sizeMb} MB\`)
+- **Cover Frame (\`${v.width}×${v.height}\`):** \`cover.png\` *(captured at \`${coverSec.toFixed(2)}s\` — override with \`--cover-sec=X\`)*
+
+## 2. Broadcast Specs
+| Spec | Value |
+|---|---|
+| Channel | \`${studioCfg.channel.nameEn}\` (\`${studioCfg.channel.contentType}\`) |
+| Resolution & FPS | \`${v.width}×${v.height}\` · \`${v.r_frame_rate} fps\` |
+| Video Codec & Color | \`${v.codec_name}\` · \`${v.pix_fmt}\` (\`${v.color_range ?? 'n/a'}/${v.color_space ?? 'n/a'}\`) |
+| Audio | \`${a.codec_name}\` \`${a.bit_rate ? Math.round(Number(a.bit_rate) / 1000) + 'k' : '?'}\` · \`${a.sample_rate} Hz\` · \`${a.channels}ch\` |
+| Duration | \`${durationSec.toFixed(2)}s\` |
+| Loudness | \`${iLufs}\` · True Peak: \`${tpDbfs}\` |
+
+## 3. Hook Title Ideas (≤ 55 chars)
+1. **Curiosity Hook:** *(Write a sharp question or twist)*
+2. **Direct Title:** ${meta.titleAr}
+3. **Story Hook:** *(Write an evocative narrative line)*
+
+## 4. Suggested Description
+\`\`\`text
+${meta.titleAr}
+
+Produced by ${studioCfg.channel.nameEn}${isHalal ? ' (No Music / Foley Only)' : ''}.
+${creditLabel}: ${meta.speaker}${meta.lectureTitle ? `\nReference: ${meta.lectureTitle}` : ''}${meta.sourceUrl ? `\nSource: ${meta.sourceUrl}` : ''}${footer ? `\n\n${footer}` : ''}
+
+${hashtagsLine}
+\`\`\`
+
+## 5. Pre-Upload Checklist
+${isHalal ? `- [ ] Confirm instrument-free audio compliance (\`musicChecked: ${meta.musicChecked}\`)\n` : ''}- [ ] Upload \`cover.png\` as custom thumbnail/cover
+- [ ] Verify \`--safezones\` stills for platform UI clearance
+- [ ] Verify credits and source links
 `;
 
 const mdPath = path.join(packDir, 'publish.md');
 fs.writeFileSync(mdPath, publishMd, 'utf8');
 
-console.log(`=== Sabeel v10.0 Publishing Pack Created ===`);
+console.log(`=== ${studioCfg.channel.nameEn} Studio Publishing Pack Created ===`);
 console.log(`Folder : ${packDir}`);
 console.log(`Cover  : ${coverPng} (@ ${coverSec.toFixed(2)}s)`);
 console.log(`Sheet  : ${mdPath}`);
