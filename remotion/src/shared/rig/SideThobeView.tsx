@@ -160,7 +160,7 @@ export const SideThobeView: React.FC<SideThobeViewProps> = ({
   const exposedFarLegFill = isVeryDarkThobe ? '#222A38' : foldShadow;
   const exposedNearLegFill = isVeryDarkThobe ? '#38455A' : backColor;
 
-  // Naturally sloped shoulders & refined chest/waist curvature (goodbye stiff rectangle!)
+  // Naturally sloped shoulders & refined chest/waist curvature (v10.2 C1/G1 smooth organic drape — ZERO sharp bends!)
   const shFrontX = j.shoulder.x + frontNx * 14.2 * scale;
   const shFrontY = j.shoulder.y + frontNy * 14.2 * scale + 1.4 * scale;
   const shBackX = j.shoulder.x + backNx * 15.2 * scale;
@@ -174,19 +174,43 @@ export const SideThobeView: React.FC<SideThobeViewProps> = ({
   const midBackX = j.midSpine.x + backNx * 14.2 * scale;
   const midBackY = j.midSpine.y + backNy * 14.2 * scale;
 
+  // Helper to blend two direction vectors into a unit tangent for mathematically smooth G1 Bézier joins (no waist/back kinks!)
+  const unitAvgDir = (ax: number, ay: number, bx: number, by: number): Vec2 => {
+    const al = Math.hypot(ax, ay) || 1;
+    const bl = Math.hypot(bx, by) || 1;
+    const sx = ax / al + bx / bl;
+    const sy = ay / al + by / bl;
+    const sl = Math.hypot(sx, sy) || 1;
+    return { x: sx / sl, y: sy / sl };
+  };
+
   let thobeDrapePath: string;
   if (isDeepBowOrSujood) {
+    // Smooth continuous curved arch for Ruku' & Sujood (ZERO sharp `L` corners!)
+    const bowShBackX = j.shoulder.x + backNx * 16 * scale;
+    const bowShBackY = j.shoulder.y + backNy * 16 * scale;
+    const bowShFrontX = j.shoulder.x - backNx * 8.5 * scale;
+    const bowShFrontY = j.shoulder.y - backNy * 8.5 * scale;
+    const bowRearX = rearAnkleX + dirBack * 14 * scale;
+    const bowFrontX = frontKneeX + facing * 11 * scale;
+    const bowFloorMidX = (bowRearX + bowFrontX) * 0.5;
+    const bowFloorMidY = Math.max(rearAnkleY, frontKneeY) + 4.5 * scale;
+
     thobeDrapePath = [
-      `M ${(j.shoulder.x + backNx * 16 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16 * scale).toFixed(1)}`,
-      `C ${(j.midSpine.x + backNx * 21.5 * scale).toFixed(1)} ${(j.midSpine.y + backNy * 21.5 * scale).toFixed(1)}, ${(j.pelvis.x + backNx * 16.5 * scale + dirBack * 15 * scale).toFixed(1)} ${(j.pelvis.y + backNy * 15.5 * scale).toFixed(1)}, ${(rearAnkleX + dirBack * 14 * scale).toFixed(1)} ${rearAnkleY.toFixed(1)}`,
-      `L ${(frontKneeX + facing * 11 * scale).toFixed(1)} ${frontKneeY.toFixed(1)}`,
-      `Q ${j.chest.x.toFixed(1)} ${(j.chest.y + 11 * scale).toFixed(1)} ${(j.shoulder.x - backNx * 8 * scale).toFixed(1)} ${(j.shoulder.y - backNy * 8 * scale).toFixed(1)}`,
+      `M ${bowShBackX.toFixed(1)} ${bowShBackY.toFixed(1)}`,
+      `C ${(j.midSpine.x + backNx * 22.5 * scale).toFixed(1)} ${(j.midSpine.y + backNy * 22.5 * scale).toFixed(1)}, ${(j.pelvis.x + backNx * 17.5 * scale + dirBack * 16 * scale).toFixed(1)} ${(j.pelvis.y + backNy * 16.5 * scale).toFixed(1)}, ${bowRearX.toFixed(1)} ${rearAnkleY.toFixed(1)}`,
+      `Q ${bowFloorMidX.toFixed(1)} ${bowFloorMidY.toFixed(1)} ${bowFrontX.toFixed(1)} ${frontKneeY.toFixed(1)}`,
+      `C ${(j.pelvis.x + facing * 12 * scale).toFixed(1)} ${(j.pelvis.y + 14 * scale).toFixed(1)}, ${(j.chest.x + facing * 4 * scale).toFixed(1)} ${(j.chest.y + 13 * scale).toFixed(1)}, ${bowShFrontX.toFixed(1)} ${bowShFrontY.toFixed(1)}`,
+      `Q ${shCapX.toFixed(1)} ${shCapY.toFixed(1)} ${bowShBackX.toFixed(1)} ${bowShBackY.toFixed(1)}`,
       'Z',
     ].join(' ');
   } else if (isSeatedChair) {
-    const kneeTopY = Math.min(j.lKnee.y, j.rKnee.y) - 10 * scale;
-    const seatBackX = j.pelvis.x + dirBack * 17.5 * scale;
-    const seatBackY = j.pelvis.y + 12 * scale;
+    // v10.2 Organic Smoothly Curved Seated Drape (soft rounded lap, tapered curved knee & smooth seat-back arc — ZERO boxy 90° bends!)
+    const kneeTopY = Math.min(j.lKnee.y, j.rKnee.y) - 10.5 * scale;
+    const kneeRoundX = frontKneeX + facing * 14.5 * scale;
+    const kneeRoundY = Math.min(j.lKnee.y, j.rKnee.y) + 2.5 * scale;
+    const seatBackX = j.pelvis.x + dirBack * 18.5 * scale;
+    const seatBackY = j.pelvis.y + 11 * scale;
     const hemSeatedFrontX = frontAnkleX + facing * 13.5 * scale;
     const hemSeatedBackX = rearAnkleX + dirBack * 14.5 * scale;
     const hemSeatedY = Math.min(
@@ -194,45 +218,83 @@ export const SideThobeView: React.FC<SideThobeViewProps> = ({
       Math.max(j.lAnkle.y, j.rAnkle.y) - (1 + hemLift * 0.58) * scale
     );
 
+    // Smooth curved under-thigh & rear seat transitions (eliminates sharp `L` under knee and sharp square seat corner!)
+    const underKneeX = rearKneeX + dirBack * 11 * scale;
+    const underKneeY = frontKneeY + 9 * scale;
+    const lapPivotX = j.pelvis.x + frontNx * 14.5 * scale + facing * 4 * scale;
+    const lapPivotY = j.pelvis.y - 10 * scale;
+
+    const backSeatTan = unitAvgDir(seatBackX - underKneeX, seatBackY - underKneeY, shBackX - seatBackX, shBackY - seatBackY);
+
     thobeDrapePath = [
       `M ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
-      `Q ${chestFrontX.toFixed(1)} ${chestFrontY.toFixed(1)} ${(j.midSpine.x + frontNx * 13.5 * scale).toFixed(1)} ${(j.midSpine.y + frontNy * 13.5 * scale).toFixed(1)}`,
-      `Q ${(j.pelvis.x + facing * 22 * scale).toFixed(1)} ${(j.pelvis.y - 6 * scale).toFixed(1)} ${(frontKneeX + facing * 12 * scale).toFixed(1)} ${kneeTopY.toFixed(1)}`,
-      `Q ${(frontKneeX + facing * 16.5 * scale).toFixed(1)} ${(frontKneeY + 8 * scale).toFixed(1)} ${hemSeatedFrontX.toFixed(1)} ${hemSeatedY.toFixed(1)}`,
-      `Q ${((hemSeatedFrontX + hemSeatedBackX) * 0.5).toFixed(1)} ${(hemSeatedY + 5 * scale).toFixed(1)} ${hemSeatedBackX.toFixed(1)} ${hemSeatedY.toFixed(1)}`,
-      `L ${(rearKneeX + dirBack * 10 * scale).toFixed(1)} ${(frontKneeY + 6 * scale).toFixed(1)}`,
-      `Q ${seatBackX.toFixed(1)} ${(seatBackY + 10 * scale).toFixed(1)} ${seatBackX.toFixed(1)} ${seatBackY.toFixed(1)}`,
-      `Q ${midBackX.toFixed(1)} ${midBackY.toFixed(1)} ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
+      // Chest flowing softly into a curved organic lap bend
+      `C ${(chestFrontX + frontNx * 2.5 * scale).toFixed(1)} ${(chestFrontY + 2 * scale).toFixed(1)}, ${(waistFrontX + frontNx * 1.5 * scale).toFixed(1)} ${(waistFrontY + 8 * scale).toFixed(1)}, ${lapPivotX.toFixed(1)} ${lapPivotY.toFixed(1)}`,
+      // Smoothly tapered curved thigh sweeping gently over rounded knee
+      `C ${(lapPivotX + facing * 22 * scale).toFixed(1)} ${(kneeTopY - 3 * scale).toFixed(1)}, ${(kneeRoundX + facing * 4.5 * scale).toFixed(1)} ${(kneeTopY - 2 * scale).toFixed(1)}, ${kneeRoundX.toFixed(1)} ${kneeRoundY.toFixed(1)}`,
+      // Soft vertical cloth fall from curved knee down to shin hem
+      `C ${(kneeRoundX + facing * 2.5 * scale).toFixed(1)} ${(kneeRoundY + 22 * scale).toFixed(1)}, ${(hemSeatedFrontX + facing * 2 * scale).toFixed(1)} ${(hemSeatedY - 18 * scale).toFixed(1)}, ${hemSeatedFrontX.toFixed(1)} ${hemSeatedY.toFixed(1)}`,
+      // Gentle curved seated hem
+      `Q ${((hemSeatedFrontX + hemSeatedBackX) * 0.5).toFixed(1)} ${(hemSeatedY + 5.5 * scale).toFixed(1)} ${hemSeatedBackX.toFixed(1)} ${hemSeatedY.toFixed(1)}`,
+      // Smoothly curved calf-to-under-thigh arc (replaces harsh straight `L`!)
+      `C ${(hemSeatedBackX + dirBack * 3 * scale).toFixed(1)} ${(hemSeatedY - 22 * scale).toFixed(1)}, ${(underKneeX + facing * 6 * scale).toFixed(1)} ${(underKneeY + 14 * scale).toFixed(1)}, ${underKneeX.toFixed(1)} ${underKneeY.toFixed(1)}`,
+      // Softly rounded seated hip & lower-back curve (replaces boxy 90° seat corner!)
+      `C ${(underKneeX + dirBack * 18 * scale).toFixed(1)} ${(underKneeY + 4 * scale).toFixed(1)}, ${(seatBackX - backSeatTan.x * 22 * scale).toFixed(1)} ${(seatBackY - backSeatTan.y * 22 * scale + 10 * scale).toFixed(1)}, ${seatBackX.toFixed(1)} ${seatBackY.toFixed(1)}`,
+      // G1-continuous curved back rising smoothly through mid-back into shoulder
+      `C ${(seatBackX + backSeatTan.x * 22 * scale).toFixed(1)} ${(seatBackY + backSeatTan.y * 22 * scale).toFixed(1)}, ${(midBackX + backNx * 2.8 * scale).toFixed(1)} ${(midBackY + backNy * 2.8 * scale).toFixed(1)}, ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
       `Q ${shCapX.toFixed(1)} ${shCapY.toFixed(1)} ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
       'Z',
     ].join(' ');
   } else if (isKneelingFloor) {
+    // v10.2 Smoothly Curved Kneeling Drape (soft rounded lap, gentle curved knees & continuous arched back!)
     const kneelFrontX = frontKneeX + facing * 14.5 * scale;
     const kneelBackX = rearAnkleX + dirBack * 15.5 * scale;
     const kneelFloorY = j.lowestY - 5 * scale;
+    const kneelMidBackTan = unitAvgDir(midBackX - kneelBackX, midBackY - kneelFloorY, shBackX - midBackX, shBackY - midBackY);
 
     thobeDrapePath = [
       `M ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
-      `Q ${chestFrontX.toFixed(1)} ${chestFrontY.toFixed(1)} ${(j.midSpine.x + frontNx * 13.5 * scale).toFixed(1)} ${(j.midSpine.y + frontNy * 13.5 * scale).toFixed(1)}`,
-      `Q ${(j.pelvis.x + facing * 21 * scale).toFixed(1)} ${(j.pelvis.y + 8 * scale).toFixed(1)} ${kneelFrontX.toFixed(1)} ${kneelFloorY.toFixed(1)}`,
-      `Q ${((kneelFrontX + kneelBackX) * 0.5).toFixed(1)} ${(kneelFloorY + 4 * scale).toFixed(1)} ${kneelBackX.toFixed(1)} ${kneelFloorY.toFixed(1)}`,
-      `Q ${(j.pelvis.x + dirBack * 20.5 * scale).toFixed(1)} ${(j.pelvis.y + 12 * scale).toFixed(1)} ${midBackX.toFixed(1)} ${midBackY.toFixed(1)}`,
-      `Q ${(j.shoulder.x + backNx * 16 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16 * scale + 12 * scale).toFixed(1)} ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
+      `C ${(chestFrontX + frontNx * 2 * scale).toFixed(1)} ${chestFrontY.toFixed(1)}, ${(waistFrontX + facing * 4 * scale).toFixed(1)} ${(waistFrontY + 6 * scale).toFixed(1)}, ${(j.pelvis.x + facing * 18 * scale).toFixed(1)} ${(j.pelvis.y + 4 * scale).toFixed(1)}`,
+      `C ${(frontKneeX + facing * 16 * scale).toFixed(1)} ${(j.pelvis.y + 18 * scale).toFixed(1)}, ${(kneelFrontX + facing * 4 * scale).toFixed(1)} ${(kneelFloorY - 22 * scale).toFixed(1)}, ${kneelFrontX.toFixed(1)} ${kneelFloorY.toFixed(1)}`,
+      `Q ${((kneelFrontX + kneelBackX) * 0.5).toFixed(1)} ${(kneelFloorY + 4.5 * scale).toFixed(1)} ${kneelBackX.toFixed(1)} ${kneelFloorY.toFixed(1)}`,
+      `C ${(kneelBackX + dirBack * 6 * scale).toFixed(1)} ${(kneelFloorY - 20 * scale).toFixed(1)}, ${(midBackX - kneelMidBackTan.x * 24 * scale + dirBack * 6 * scale).toFixed(1)} ${(midBackY - kneelMidBackTan.y * 24 * scale).toFixed(1)}, ${midBackX.toFixed(1)} ${midBackY.toFixed(1)}`,
+      `C ${(midBackX + kneelMidBackTan.x * 22 * scale).toFixed(1)} ${(midBackY + kneelMidBackTan.y * 22 * scale).toFixed(1)}, ${(j.shoulder.x + backNx * 16 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16 * scale + 12 * scale).toFixed(1)}, ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
       `Q ${shCapX.toFixed(1)} ${shCapY.toFixed(1)} ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
       'Z',
     ].join(' ');
   } else {
-    // v10.0 Organic tailored A-line standing/walking Arabic Thobe (gentle chest-waist-hem contour!)
-    const hipCtrlF = { x: j.pelvis.x + facing * 17.5 * scale, y: j.pelvis.y + 18 * scale };
-    const hipCtrlB = { x: j.pelvis.x + dirBack * 19.2 * scale, y: j.pelvis.y + 16 * scale };
+    // v10.2 G1-Continuous Organic Standing/Leaning Arabic Thobe:
+    // Collinear tangent handles at BOTH `waistFront` and `midBack` guarantee ZERO sharp angular kinks when bending forward or backward!
+    const frontWaistTan = unitAvgDir(
+      waistFrontX - shFrontX,
+      waistFrontY - shFrontY,
+      frontHemX - waistFrontX,
+      ankleHemY - waistFrontY
+    );
+    const backWaistTan = unitAvgDir(
+      midBackX - backHemX,
+      midBackY - ankleHemY,
+      shBackX - midBackX,
+      shBackY - midBackY
+    );
+
+    const upperLenF = Math.hypot(waistFrontX - shFrontX, waistFrontY - shFrontY);
+    const lowerLenF = Math.hypot(frontHemX - waistFrontX, ankleHemY - waistFrontY);
+    const upperLenB = Math.hypot(shBackX - midBackX, shBackY - midBackY);
+    const lowerLenB = Math.hypot(midBackX - backHemX, midBackY - ankleHemY);
+
+    const hUpF = Math.min(26 * scale, upperLenF * 0.42);
+    const hDnF = Math.min(34 * scale, lowerLenF * 0.34);
+    const hDnB = Math.min(34 * scale, lowerLenB * 0.34);
+    const hUpB = Math.min(26 * scale, upperLenB * 0.42);
 
     thobeDrapePath = [
       `M ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
-      `Q ${chestFrontX.toFixed(1)} ${chestFrontY.toFixed(1)} ${waistFrontX.toFixed(1)} ${waistFrontY.toFixed(1)}`,
-      `C ${hipCtrlF.x.toFixed(1)} ${hipCtrlF.y.toFixed(1)}, ${(frontHemX - facing * 1.5 * scale).toFixed(1)} ${(ankleHemY - 22 * scale).toFixed(1)}, ${frontHemX.toFixed(1)} ${(ankleHemY - 0.5 * scale).toFixed(1)}`,
+      `C ${(chestFrontX + frontNx * 1.2 * scale).toFixed(1)} ${chestFrontY.toFixed(1)}, ${(waistFrontX - frontWaistTan.x * hUpF).toFixed(1)} ${(waistFrontY - frontWaistTan.y * hUpF).toFixed(1)}, ${waistFrontX.toFixed(1)} ${waistFrontY.toFixed(1)}`,
+      `C ${(waistFrontX + frontWaistTan.x * hDnF).toFixed(1)} ${(waistFrontY + frontWaistTan.y * hDnF).toFixed(1)}, ${(frontHemX - facing * 1.6 * scale).toFixed(1)} ${(ankleHemY - 24 * scale).toFixed(1)}, ${frontHemX.toFixed(1)} ${(ankleHemY - 0.5 * scale).toFixed(1)}`,
       `Q ${midHemX.toFixed(1)} ${(ankleHemY + 7.2 * scale).toFixed(1)} ${backHemX.toFixed(1)} ${(ankleHemY - 2.0 * scale).toFixed(1)}`,
-      `C ${(backHemX - dirBack * 1.2 * scale).toFixed(1)} ${(ankleHemY - 24 * scale).toFixed(1)}, ${hipCtrlB.x.toFixed(1)} ${hipCtrlB.y.toFixed(1)}, ${midBackX.toFixed(1)} ${midBackY.toFixed(1)}`,
-      `Q ${(j.shoulder.x + backNx * 16.2 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16.2 * scale + 18 * scale).toFixed(1)} ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
+      `C ${(backHemX - dirBack * 1.4 * scale).toFixed(1)} ${(ankleHemY - 24 * scale).toFixed(1)}, ${(midBackX - backWaistTan.x * hDnB).toFixed(1)} ${(midBackY - backWaistTan.y * hDnB).toFixed(1)}, ${midBackX.toFixed(1)} ${midBackY.toFixed(1)}`,
+      `C ${(midBackX + backWaistTan.x * hUpB).toFixed(1)} ${(midBackY + backWaistTan.y * hUpB).toFixed(1)}, ${(j.shoulder.x + backNx * 16.2 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16.2 * scale + 16 * scale).toFixed(1)}, ${shBackX.toFixed(1)} ${shBackY.toFixed(1)}`,
       `Q ${shCapX.toFixed(1)} ${shCapY.toFixed(1)} ${shFrontX.toFixed(1)} ${shFrontY.toFixed(1)}`,
       'Z',
     ].join(' ');
@@ -445,7 +507,7 @@ export const SideThobeView: React.FC<SideThobeViewProps> = ({
 
             {!isReflection && isDeepBowOrSujood && (
               <path
-                d={`M ${(j.shoulder.x + backNx * 16 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16 * scale).toFixed(1)} C ${(j.midSpine.x + backNx * 21.5 * scale).toFixed(1)} ${(j.midSpine.y + backNy * 21.5 * scale).toFixed(1)}, ${(j.pelvis.x + backNx * 16.5 * scale + dirBack * 15 * scale).toFixed(1)} ${(j.pelvis.y + backNy * 15.5 * scale).toFixed(1)}, ${(rearAnkleX + dirBack * 14 * scale).toFixed(1)} ${rearAnkleY.toFixed(1)} L ${(rearAnkleX + facing * 18 * scale).toFixed(1)} ${rearAnkleY.toFixed(1)} Q ${j.pelvis.x.toFixed(1)} ${(j.pelvis.y + 6 * scale).toFixed(1)} ${j.midSpine.x.toFixed(1)} ${j.midSpine.y.toFixed(1)} Z`}
+                d={`M ${(j.shoulder.x + backNx * 16 * scale).toFixed(1)} ${(j.shoulder.y + backNy * 16 * scale).toFixed(1)} C ${(j.midSpine.x + backNx * 22.5 * scale).toFixed(1)} ${(j.midSpine.y + backNy * 22.5 * scale).toFixed(1)}, ${(j.pelvis.x + backNx * 17.5 * scale + dirBack * 16 * scale).toFixed(1)} ${(j.pelvis.y + backNy * 16.5 * scale).toFixed(1)}, ${(rearAnkleX + dirBack * 14 * scale).toFixed(1)} ${rearAnkleY.toFixed(1)} Q ${(rearAnkleX + facing * 2 * scale).toFixed(1)} ${(rearAnkleY + 4 * scale).toFixed(1)} ${(rearAnkleX + facing * 18 * scale).toFixed(1)} ${rearAnkleY.toFixed(1)} Q ${j.pelvis.x.toFixed(1)} ${(j.pelvis.y + 6 * scale).toFixed(1)} ${j.midSpine.x.toFixed(1)} ${j.midSpine.y.toFixed(1)} Z`}
                 fill={foldShadow}
                 opacity={0.44}
               />

@@ -1,5 +1,11 @@
 import React from 'react';
 import { Audio, Sequence, staticFile, useVideoConfig } from 'remotion';
+import { BRAND_THEME, STUDIO_DEFAULTS, VISUAL_STYLE_TOKENS } from './brandTheme';
+import {
+  getOfficialTransitionMeta,
+  type HalalTransitionSfxRef,
+  type OfficialTransitionKey,
+} from './transitions/catalog';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -198,3 +204,101 @@ export const DuckedAtmosphereBed: React.FC<DuckedAtmosphereBedProps> = ({
     </Sequence>
   );
 };
+
+/* ============================================================================
+ * OFFICIAL SCENE TRANSITION SFX BUILDER (100% Halal · Audible · Click-Free)
+ * Automatically pairs every scene transition (`01–30` or optional `'hard-cut'`)
+ * with its calibrated halal sound effect from `OFFICIAL_TRANSITION_CATALOG`.
+ * ============================================================================ */
+
+export interface TransitionSfxSpec {
+  id: string;
+  /** Transition start frame at composition FPS (mutually exclusive with `atSec`) */
+  atFrame?: number;
+  /** Transition start timestamp in seconds (used when `atFrame` is omitted) */
+  atSec?: number;
+  /** Official transition ID (`'01'..'30'`), slug (`'page-flip'`), or `'hard-cut'` */
+  transition: OfficialTransitionKey | 'hard-cut';
+  /** Optional explicit halal SFX override (otherwise auto-selected from `OFFICIAL_TRANSITION_CATALOG`) */
+  sfxOverride?: HalalTransitionSfxRef;
+  /** Optional explicit duration in frames (defaults to calibrated transition tail at 30fps) */
+  durationFrames?: number;
+  /** Optional volume override (`0..1`; defaults to `VISUAL_STYLE_TOKENS.transitionSfxDefaults`) */
+  volume?: number;
+  /** J-cut pre-lap anticipation before visual transition start in seconds (default `0.06s`) */
+  preLapSec?: number;
+  /** Gentle speech-ducking depth so transition swoosh remains audible without overpowering speech (default `0.22`) */
+  duckStrength?: number;
+}
+
+/** Resolves a `HalalTransitionSfxRef` (e.g. `'studioSfx.clothWhoosh'`) into its verified `staticFile` asset URL */
+export function resolveTransitionSfxAsset(ref: HalalTransitionSfxRef): string {
+  const [group, key] = ref.split('.') as ['halalFoley' | 'studioSfx', string];
+  if (group === 'halalFoley') {
+    const map = BRAND_THEME.assets.halalFoley as Record<string, string>;
+    return map[key] ?? BRAND_THEME.assets.halalFoley.awakeningDawnBreeze;
+  }
+  const map = BRAND_THEME.assets.studioSfx as Record<string, string>;
+  return map[key] ?? BRAND_THEME.assets.studioSfx.clothWhoosh;
+}
+
+/** Builds a single click-free, audible halal `StudioSfxCue` aligned to a scene transition */
+export function createTransitionSfxCue(
+  spec: TransitionSfxSpec,
+  fps: number = STUDIO_DEFAULTS.fps
+): StudioSfxCue {
+  const safeFps = Math.max(1, fps);
+  const defs = VISUAL_STYLE_TOKENS.transitionSfxDefaults;
+  const startSec = spec.atFrame !== undefined ? spec.atFrame / safeFps : Math.max(0, spec.atSec ?? 0);
+  const preLap = spec.preLapSec ?? defs.preLapSec;
+  const sec = Math.max(0, Number((startSec - preLap).toFixed(3)));
+
+  if (spec.transition === 'hard-cut') {
+    const ref: HalalTransitionSfxRef = spec.sfxOverride ?? 'studioSfx.clothWhoosh';
+    return {
+      id: spec.id,
+      sec,
+      src: resolveTransitionSfxAsset(ref),
+      durationFrames: spec.durationFrames ?? Math.round(0.55 * safeFps),
+      volume: spec.volume ?? defs.hardCutVolume,
+      fadeInFrames: 2,
+      fadeOutFrames: 6,
+      duckStrength: spec.duckStrength ?? defs.duckStrength,
+    };
+  }
+
+  const meta = getOfficialTransitionMeta(spec.transition);
+  const ref: HalalTransitionSfxRef = spec.sfxOverride ?? meta.suggestedSfx;
+  const defaultVol =
+    meta.intensity === 'dynamic'
+      ? defs.dynamicVolume
+      : meta.intensity === 'medium'
+        ? defs.mediumVolume
+        : defs.subtleVolume;
+  const isAtmosphericFoley = ref.startsWith('halalFoley.');
+  const defaultDur = isAtmosphericFoley
+    ? Math.max(Math.round(meta.defaultDurationFrames * 2.4), Math.round(1.4 * safeFps))
+    : Math.max(Math.round(meta.defaultDurationFrames * 1.6), Math.round(0.75 * safeFps));
+
+  return {
+    id: spec.id,
+    sec,
+    src: resolveTransitionSfxAsset(ref),
+    durationFrames: spec.durationFrames ?? defaultDur,
+    volume: spec.volume ?? defaultVol,
+    fadeInFrames: isAtmosphericFoley ? 5 : 2,
+    fadeOutFrames: isAtmosphericFoley ? 14 : 8,
+    duckStrength: spec.duckStrength ?? defs.duckStrength,
+  };
+}
+
+/**
+ * Generates an entire array of audible, click-free, 100% halal transition `StudioSfxCue`s
+ * ready to spread directly into `<FadedSfxTrack cues={[...buildTransitionSfxCues([...]), ...STORY_SFX]} />`.
+ */
+export function buildTransitionSfxCues(
+  specs: readonly TransitionSfxSpec[],
+  fps: number = STUDIO_DEFAULTS.fps
+): StudioSfxCue[] {
+  return specs.map((s) => createTransitionSfxCue(s, fps));
+}

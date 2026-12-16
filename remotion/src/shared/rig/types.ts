@@ -1,4 +1,5 @@
 import type { ThobePreset, VocalMoodLighting } from '../brandTheme';
+import type { CharacterEmotionKind } from '../CharacterEmotionAura';
 
 export type HeadwearStyle = 'none' | 'taqiyah' | 'ghutra';
 export type GarmentMode = 'thobe' | 'legacy';
@@ -198,6 +199,21 @@ export interface SculptedSilhouetteProps {
   enableBreathing?: boolean;
   tremor?: number;
   innerHeartGlow?: number;
+  /**
+   * Official v10.2 Faceless Expressive Emotion Cue rendered cleanly ABOVE the character's head crown
+   * (`anger` | `indignation` | `sadness` | `weeping` | `awe` | `surprise` | `joy` | `doubt` | `earnest` | `stress` | `serenity`).
+   * Automatically tracks head position across walking, kneeling, sitting, turning & camera zooms!
+   */
+  emotion?: CharacterEmotionKind;
+  /** Intensity `0..1` of the active `emotion` aura (defaults to `1` when `emotion` is set) */
+  emotionIntensity?: number;
+  /** Optional scale override for `CharacterEmotionAura` (auto-scales smoothly with `scale / 2.0` when omitted) */
+  emotionScale?: number;
+  /** Optional fine X/Y pixel offsets for the crown-anchored emotion aura */
+  emotionOffsetX?: number;
+  emotionOffsetY?: number;
+  /** When `true` (default when `emotion` is set and `gazeBounceColor` is omitted), harmonizes subtle face-plane tint with `emotion` */
+  autoEmotionLighting?: boolean;
   /** Native FPS-independent time in seconds (pass `localSec` directly!) */
   timeSec?: number;
   /** Frame counter fallback when `timeSec` is omitted */

@@ -34,9 +34,97 @@ import { SabeelHukmAlmusiqaMain } from './projects/sabeel-hukm-almusiqa/Main';
 import { SABEEL_ANNAHU_YARAK_V10_CONFIG } from './projects/sabeel-annahu-yarak-v10/config';
 import { SabeelAnnahuYarakV10Main } from './projects/sabeel-annahu-yarak-v10/Main';
 
+import { SABEEL_HAET_ALSADD_CONFIG } from './projects/sabeel-haet-alsadd/config';
+import { SabeelHaetAlsaddMain } from './projects/sabeel-haet-alsadd/Main';
+
+import { SABEEL_HUKM_ALMUSIQA_V10_CONFIG } from './projects/sabeel-hukm-almusiqa-v10/config';
+import { SabeelHukmAlmusiqaV10Main } from './projects/sabeel-hukm-almusiqa-v10/Main';
+
+import { SABEEL_ANA_SANAATUK_CONFIG } from './projects/sabeel-ana-sanaatuk/config';
+import { SabeelAnaSanaatukMain } from './projects/sabeel-ana-sanaatuk/Main';
+
+import { SABEEL_UQDAT_ALHABL_CONFIG } from './projects/sabeel-uqdat-alhabl/config';
+import { SabeelUqdatAlhablMain } from './projects/sabeel-uqdat-alhabl/Main';
+
+import { SABEEL_WA_AYNA_ALLAH_CONFIG } from './projects/sabeel-wa-ayna-allah/config';
+import { SabeelWaAynaAllahMain } from './projects/sabeel-wa-ayna-allah/Main';
+
+import { SABEEL_TOOL_ALAMAL_CONFIG } from './projects/sabeel-tool-alamal/config';
+import { SabeelToolAlamalMain } from './projects/sabeel-tool-alamal/Main';
+
+import { SABEEL_HADITH_ALBITAQAH_CONFIG } from './projects/sabeel-hadith-albitaqah/config';
+import { SabeelHadithAlbitaqahMain } from './projects/sabeel-hadith-albitaqah/Main';
+
+import { SABEEL_LAW_SAHABA_JIBRILA_CONFIG } from './projects/sabeel-law-sahaba-jibrila/config';
+import { SabeelLawSahabaJibrilaMain } from './projects/sabeel-law-sahaba-jibrila/Main';
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.slug}
+        component={SabeelLawSahabaJibrilaMain}
+        durationInFrames={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.totalDurationInFrames}
+        fps={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.fps}
+        width={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.width}
+        height={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_HADITH_ALBITAQAH_CONFIG.slug}
+        component={SabeelHadithAlbitaqahMain}
+        durationInFrames={SABEEL_HADITH_ALBITAQAH_CONFIG.totalDurationInFrames}
+        fps={SABEEL_HADITH_ALBITAQAH_CONFIG.fps}
+        width={SABEEL_HADITH_ALBITAQAH_CONFIG.width}
+        height={SABEEL_HADITH_ALBITAQAH_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_TOOL_ALAMAL_CONFIG.slug}
+        component={SabeelToolAlamalMain}
+        durationInFrames={SABEEL_TOOL_ALAMAL_CONFIG.totalDurationInFrames}
+        fps={SABEEL_TOOL_ALAMAL_CONFIG.fps}
+        width={SABEEL_TOOL_ALAMAL_CONFIG.width}
+        height={SABEEL_TOOL_ALAMAL_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_WA_AYNA_ALLAH_CONFIG.slug}
+        component={SabeelWaAynaAllahMain}
+        durationInFrames={SABEEL_WA_AYNA_ALLAH_CONFIG.totalDurationInFrames}
+        fps={SABEEL_WA_AYNA_ALLAH_CONFIG.fps}
+        width={SABEEL_WA_AYNA_ALLAH_CONFIG.width}
+        height={SABEEL_WA_AYNA_ALLAH_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_UQDAT_ALHABL_CONFIG.slug}
+        component={SabeelUqdatAlhablMain}
+        durationInFrames={SABEEL_UQDAT_ALHABL_CONFIG.totalDurationInFrames}
+        fps={SABEEL_UQDAT_ALHABL_CONFIG.fps}
+        width={SABEEL_UQDAT_ALHABL_CONFIG.width}
+        height={SABEEL_UQDAT_ALHABL_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_ANA_SANAATUK_CONFIG.slug}
+        component={SabeelAnaSanaatukMain}
+        durationInFrames={SABEEL_ANA_SANAATUK_CONFIG.totalDurationInFrames}
+        fps={SABEEL_ANA_SANAATUK_CONFIG.fps}
+        width={SABEEL_ANA_SANAATUK_CONFIG.width}
+        height={SABEEL_ANA_SANAATUK_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_HUKM_ALMUSIQA_V10_CONFIG.slug}
+        component={SabeelHukmAlmusiqaV10Main}
+        durationInFrames={SABEEL_HUKM_ALMUSIQA_V10_CONFIG.totalDurationInFrames}
+        fps={SABEEL_HUKM_ALMUSIQA_V10_CONFIG.fps}
+        width={SABEEL_HUKM_ALMUSIQA_V10_CONFIG.width}
+        height={SABEEL_HUKM_ALMUSIQA_V10_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_HAET_ALSADD_CONFIG.slug}
+        component={SabeelHaetAlsaddMain}
+        durationInFrames={SABEEL_HAET_ALSADD_CONFIG.totalDurationInFrames}
+        fps={SABEEL_HAET_ALSADD_CONFIG.fps}
+        width={SABEEL_HAET_ALSADD_CONFIG.width}
+        height={SABEEL_HAET_ALSADD_CONFIG.height}
+      />
       <Composition
         id={SABEEL_ANNAHU_YARAK_V10_CONFIG.slug}
         component={SabeelAnnahuYarakV10Main}

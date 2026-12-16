@@ -62,9 +62,9 @@ const frames = framesRaw
  * Overlays translucent YouTube Shorts / Instagram Reels / TikTok chrome dead-zones
  * & vertical rule-of-thirds composition guides matching `STUDIO_DEFAULTS.safeZones` (1080x1920):
  *  - Top bar / Dynamic Island / Search & 3-dots: y = 0..180 (safe logo starts y = 188)
- *  - Bottom description + channel pill + subscribe + audio: y = 1420..1920 (`bottomUiInset = 500`)
- *  - LEFT action button stack (Arabic RTL Shorts & TikTok UI!): x = 0..176, y = 780..1420 (`leftButtonsInset = 176`)
- *  - RIGHT action button stack (English LTR Shorts & Reels UI): x = 904..1080, y = 780..1420 (`rightButtonsInset = 176`)
+ *  - Bottom UI strip (reduced official safe inset): y = 1580..1920 (`bottomUiInset = 340`, `bottomSafeY = 1580`)
+ *  - LEFT action button stack (Arabic RTL Shorts & TikTok UI!): x = 0..176, y = 780..1580 (`leftButtonsInset = 176`)
+ *  - RIGHT action button stack (English LTR Shorts & Reels UI): x = 904..1080, y = 780..1580 (`rightButtonsInset = 176`)
  *  - Outer vertical margin lines at x = 64 & x = 1016
  */
 function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale, mode = 'both') {
@@ -73,7 +73,7 @@ function renderSafeZoneOverlay(srcImg, destImg, width, height, imgScale, mode = 
   const h = Math.round(height * imgScale);
   const topDead = s(180);
   const topSafeLine = s(188);
-  const bottomInset = s(500);
+  const bottomInset = s(340);
   const bottomY = Math.max(0, h - bottomInset);
   const leftBtnInset = s(176);
   const rightBtnInset = s(176);

@@ -1,4 +1,4 @@
-# دليل ابتكار السيناريو وضرب الأمثال البصرية — استوديو «سبيل» (v10.0 Creative Playbook)
+# دليل ابتكار السيناريو وضرب الأمثال البصرية — استوديو «سبيل» (v10.2 Creative & Expressive Playbook)
 
 **القاعدة الذهبية:** يُمنع تكرار قالب بصري واحد عبر الفيديوهات! لكل مقطع صوتي **فكرته الخاصة، مسرحه الخاص، حركته الخاصة، ومَثَله البصري المبتكر** الذي يُفهم فوراً بالعين دون حرفٍ واحد على الشاشة ودون أي ملامح وجه (`100% Pure Visual · 100% Faceless`).
 
@@ -40,6 +40,24 @@
 
 ---
 
+## 3.5. نظام المشاهد التعبيرية الرسمي للشخصيات بلا ملامح (`Official Faceless Character Emotion Playbook` — v10.2)
+مُعتمَد رسمياً في استوديو «سبيل» متى احتاج السرد والانفعال الصوتي إلى إبراز المشاعر الإنسانية الصادقة دون رسم أي ملامح للوجه (`100% Faceless / ZERO Text`). يُمرَّر مباشرةً عبر `emotion` و`emotionIntensity` في `<SculptedSilhouette />` (يتبع قمة الرأس تلقائياً عبر `computeEmotionCrownAnchor`) أو عبر `<CharacterEmotionAura />`:
+
+| الشعور (`emotion`) | متى يُستخدم؟ | الوضعية + الـ `Micro-Acting` المقترحة | الجو اللوني والكاميرا |
+|---|---|---|---|
+| **`anger`** (الغضب المتفجّر) | لحظات الغضب الشديد، الانفجار الكوميدي، أو النهر العاطفي | `accusingAnger` / `trappedPush` + `tremor` (`0.7–1.2`) + `fist` | مسحة قرمزية دافئة (`moodTint`) + `Quick Punch-In` + `microShakePx` |
+| **`indignation`** (الغَيرة الإيمانية / الاستنكار النبيل) | إنكار المعصية والباطل بعزّة ووقار (مثل ردّ الغلام الراعي أو الثبات أمام الفتنة) | استدارة بالظهر `viewAngle="back"` أو وقفة شموخ + `palmStop` / `pointingHorizon` + `computeHeadShake` | وهج عنبري-عقيق وقور (`#F27449`) + `lowAngleAwe` |
+| **`sadness`** (الحزن والأسى والانكسار) | ضيق الصدر، الفقد، الندم الثقيل، والهمّ المستمر | `heavyTrudge` / `headInHands` / `burdenedKneel` + `computeBreathSigh` | إضاءة نيلية باردة (`sorrow`) + `highAngleSolitude` |
+| **`weeping`** (البكاء والخشية والتأثر العميق) | بكاء الخشية من الله، التوبة الصادقة، والتأثر البالغ عند سماع الحق | `weepingHandsCover` / `weepingContrition` / `heartTouch` + `tremor` (`0.25–0.4`) + `LivingTearDrop` | هالة لؤلؤية-زرقاء هادئة + `mediumCloseUp (MCU)` بطيء |
+| **`awe`** (الخشوع والتوحيد والرهبة) | تعظيم الله، الإشارة إلى السماء، لحظات الإيمان السامقة، والدعاء | `aweLookUp` / `reachingUp` / `humbleDuaKneel` + `innerHeartGlow` | شعاع سماوي (`ArchitecturalSkylightShaft`) + `lowAngleAwe` |
+| **`surprise`** (الدهشة والصدمة والانبهار) | المفاجأة، الذهول من موقف عظيم، أو صحوة مفاجئة | `startledRecoil` + `computeStartleRecoil` + التفاتة سريعة `headYaw` | `Quick Punch-In` خاطف (`0.12s`) |
+| **`doubt`** (الشك والتعجّب والتردّد) | التساؤل، الشك الكوميدي، أو الحيرة عند مفترق طرق | `sittingEdgeReflect` / `chinReflect` + إمالة رأس متبادلة | إضاءة متوازنة + توقف إيقاعي قصير |
+| **`earnest`** (الصدق والحماس واليقين) | التأكيد الصادق، الحلف بالخير، العزم على الاستقامة | `dialogueExplain` / `heartTouch` + `computeHeadNod` | ضوء ذهبي دافئ على الوجه الأملس (`gazeBounceColor`) |
+| **`stress`** (التوتر والإرهاق والضغط) | إرهاق الدنيا، الضغوط المتراكمة، أو الإحراج المرهق | `doorLeanExhausted` / `carryingHeavyBurden` + `computeBreathSigh` | تضييق خفيف (`vignetteBoost`) + تباطؤ حركة |
+| **`joy` / `serenity`** (الفرح والمودة / السكينة والرضا) | الفرج، المودة الأسرية، القناعة، والرضا بما عند الله | `sereneRida` / `dropBurdenRelief` / `radiantRelease` | إشراق فجر دافئ أو فيروزي هادئ (`hope` / `serenity`) |
+
+---
+
 ## 4. قواعد أحجام اللقطات العمودية `9:16` (`v10.0 Shot Grammar`)
 لتفادي تكديس الحركة في أسفل `25%` وترك `55%` فراغاً ميتاً أعلى الشاشة، نوّع بين **3 أحجام لقطات على الأقل** في كل فيديو باستخدام `SHOT_PRESETS` و`transitionBetweenShots()`:
 
@@ -51,10 +69,19 @@
 | **`closeupHands` (Macro)** | `1.85×` | طرق باب، دفع هاتف، دعاء، دمع، مفتاح | إيماءات اليد الـ `12` (`palmStop`, `indexPoint`, `duaCup`, `gripProp`) |
 | **`lowAngleAwe` / `highAngleSolitude`** | `1.12–1.16×` | الرهبة، النظر للسماء، السجود، الانكسار | العظمة العلوية أو التواضع والانكسار الأرضي |
 
-- **انضباط القطع (`Editing Discipline`):** الأصل هو **القطع النظيف المباشر (`Hard Cut`)** أو الانتقالات الهادئة أحادية التركيب (`dipToEspressoTransition`، `warmLightWashTransition`، `rtlForwardSlideTransition` للتقدّم، `rtlBackSlideTransition` للعودة/الفلاش باك) مع `J-Cut / L-Cut` صوتي. لا تستخدم انتقالات صاخبة بين كل مشهدين!
+- **انضباط القطع والكتالوج الرسمي للانتقالات (`01–30` — راجع [`.agent/rules/transitions-catalog.md`](transitions-catalog.md)):** امزج بذكاء بين **القطع النظيف المباشر (`Hard Cut`)** و**`2–4` انتقالات مختارة حسب معنى المقطع** من الكتالوج الرسمي المعتمد (`OFFICIAL_TRANSITION_CATALOG` / `createOfficialTransition()`) مع `J-Cut / L-Cut` صوتي، ولا تكرّس انتقالاً صاخباً بين كل مشهدين:
+  - *الصراع الداخلي / الحوار / الكوميديا الخفيفة:* `05 Look & Reveal`، `06 Punch Zoom`، `08 Whip Pan`، `25 Split Screen`، `26 3D Rotation`.
+  - *القصة اليومية المعاصرة:* `01 Walk-In`، `14 Paper Cut`، `16 Foreground Wipe`، `17 Day to Night`، `29 Fly Through` (داخل الهاتف/النافذة).
+  - *الميزان والمقارنة الحسية:* `07 Zoom Out`، `25 Split Screen`، `26 3D Rotation`، `30 Graphic Match Cut`.
+  - *الرحلة في العمق `2.5D` / الهداية:* `01 Walk-In`، `03 Doorway`، `09 Tracking`، `10 Tilt Reveal`، `18 Parallax`، `27 Page Flip`.
+  - *العبء والفرج / التوبة / التأمل:* `03 Doorway`، `11 Morph`، `15 Particle Transformation`، `17 Day to Night (nightToDay)`، `20 Environmental Sweep`، `21 Flash (warmDawn)`، `22 Shadow Reveal`، `24 Silhouette Fade`، `27 Page Flip`.
+  - *الحشد / العجلة / صخب الدنيا ثم السكون:* `02 Running Match`، `16 Foreground Wipe`، `23 Motion Blur`، `28 Speed Ramp` (+ `computeSpeedRampTime()`).
+  - *الحكاية الرمزية والافتتاحية:* `04 Story Reveal`، `12 Shape Wipe`، `13 Draw-On`، `19 Iris`، `30 Graphic Match Cut`.
 - **اتجاه السرد البصري العربي (`RTL Visual Grammar`):**
   - في مشاهد **التقدّم والرحلة**: يدخل البطل من **اليمين** ويتجه نحو **اليسار** (`fromX > toX`، `facing = -1` عبر `STUDIO_DEFAULTS.rtlVisualFlow`). المشي **يسار → يمين** (`facing = +1`) مخصّص درامياً للتردّد أو الرجوع للماضي أو مخالفة التيار.
   - في **المقارنات الزمنية («قبل ← بعد» / «السبب ← النتيجة»)**: العنصر الأول على **اليمين** والثاني على **اليسار**. وفي **الميزان الرمزي** تُعطى كفّة **اليمين** دلالة الحق والخير والنور («أصحاب اليمين»).
   - **مراعاة الأدوات العربية:** المصحف (`SculptedOpenMushaf`) مرفوع على رحل (`showStand={true}`) ويقلب **يسار → يمين** (`readingDirection="rtl"`)، والهاتف (`GlowingSmartphone`) بمحاذاة يمينية (`dir="rtl"`)، مع عكس `PrayerMatSanctuary facing={-1}` و`ModernWindowBlinds beamSide="left"` و`LockedRoomDoor handleSide="left"` عند الترتيب من الجدار الأيمن.
-  - **الأمان المزدوج للواجهات:** أبقِ العناصر البؤرية ضمن **`x ∈ [176, 904]`** و**`y ∈ [188, 1420]`** لأن أزرار التفاعل في يوتيوب شورتس وتيك توك بالعربية تكون على **اليسار** (`0..176px`) وعلى **اليمين** (`904..1080px`) في الهواتف الإنجليزية.
-- **فراغ الخاتمة والحلقة المتصلة (`Outro Space & Seamless Loop`):** اترك أعلى الكادر (`top ~ 35–42%`) هادئاً في آخر ثانية لاستقبال `<SnappyStingOutro mode="luminous-float" anchorYPercent={38} />` دون تغطية رأس الشخصية أو إطفاء المشهد بالسواد!
+  - **الأمان المزدوج للواجهات (بهامش سفلي مقلَّص معتمد):** أبقِ العناصر البؤرية ضمن **`x ∈ [176, 904]`** والأقدام فوق **`y = 1580`** (`bottomUiInset = 340`) لأن أزرار التفاعل في يوتيوب شورتس وتيك توك بالعربية تكون على **اليسار** (`0..176px`) وعلى **اليمين** (`904..1080px`) في الهواتف الإنجليزية.
+- **الخلفيات البرمجية المتفاعلة (`True 2.5D Stage-Lock — Zero Raster Images`):** ابنِ خلفية كل مشهد بالكود (`components/SceneBackdrops.tsx`)، وضع عمارة الغرفة والأرضية والرفوف في طبقة `1.00×` (`midground`) مباشرة خلف الشخصيات لتتحرك وتتوسّط معها كعالمٍ واحد بلا تطفو، بينما تبقى السماء البعيدة والغروب في طبقة `0.32×` (`background`) مرئية عبر فتحات `evenodd`.
+- **أصوات الانتقالات الإلزامية (`buildTransitionSfxCues`):** أقرِن كل انتقال بين المشاهد بصوت انتقال حلال واضح ومسموع (`volume = 0.14–0.20`) عبر `buildTransitionSfxCues()` و`<FadedSfxTrack />`.
+- **فراغ الخاتمة والحلقة المتصلة (`Outro Space & Seamless Loop`):** اترك أعلى الكادر (`top ~ 24–44%`) هادئاً في آخر ثانية لاستقبال `<SnappyStingOutro mode="luminous-float" anchorYPercent={34} />` دون تغطية رأس الشخصية أو إطفاء المشهد بالسواد!

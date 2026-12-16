@@ -6,6 +6,7 @@ import {
   type TransitionPresentationComponentProps,
   type TransitionTiming,
 } from '@remotion/transitions';
+import { computeMaskRevealMetrics } from './transitions/math';
 
 /**
  * Strongly-typed wrapper around `TransitionSeries.Transition` that accepts
@@ -193,51 +194,7 @@ export type MaskRevealTransitionProps = {
   direction?: 'rtl' | 'ltr';
 };
 
-/**
- * Pure geometry helper guaranteeing the SVG glowing border aligns 1:1 with CSS `clip-path` `%` rules:
- * - CSS `circle(r%)` reference length is `hypot(w, h) / sqrt(2)` (1557.24px on 1080x1920)
- * - CSS `polygon(x% y%)` resolves X against `width` and Y against `height`
- * - `diagonalWipe` defaults to `'rtl'` (sweeps RIGHT `100%` -> LEFT `0%` matching Arabic visual flow)
- */
-export function computeMaskRevealMetrics(
-  width: number,
-  height: number,
-  eased: number,
-  originX = 50,
-  originY = 46,
-  direction: 'rtl' | 'ltr' = 'rtl'
-) {
-  const cx = (originX / 100) * width;
-  const cy = (originY / 100) * height;
-  const irisPct = eased * 135;
-  const cssCircleRef = Math.hypot(width, height) / Math.SQRT2;
-  const irisRadiusPx = Math.max(4, cssCircleRef * (irisPct / 100));
-
-  const diamondPct = eased * 155;
-  const diamondDxPx = width * (diamondPct / 100);
-  const diamondDyPx = height * (diamondPct / 100);
-
-  const wipePct = eased * 145;
-  const wipeTopPct = direction === 'ltr' ? wipePct : 100 - wipePct;
-  const wipeBottomPct = direction === 'ltr' ? wipePct - 35 : 100 - (wipePct - 35);
-  const wipeTopX = width * (wipeTopPct / 100);
-  const wipeBottomX = width * (wipeBottomPct / 100);
-
-  return {
-    cx,
-    cy,
-    irisPct,
-    irisRadiusPx,
-    diamondPct,
-    diamondDxPx,
-    diamondDyPx,
-    wipePct,
-    wipeTopPct,
-    wipeBottomPct,
-    wipeTopX,
-    wipeBottomX,
-  };
-}
+export { computeMaskRevealMetrics };
 
 const MaskRevealComponent: React.FC<TransitionPresentationComponentProps<MaskRevealTransitionProps>> = ({
   children,
@@ -803,3 +760,114 @@ export const irisSilhouetteTransition = (props: {
     originY: props.originY ?? 46,
     ringColor: props.ringColor ?? '#E6C9A8',
   });
+
+/* ============================================================================
+ * OFFICIAL SABEEL 30-TRANSITION LIBRARY (01–30 · Single-Mount · RTL-Aware)
+ * See `.agent/rules/transitions-catalog.md` for full selection guidelines.
+ * ============================================================================ */
+export {
+  OFFICIAL_TRANSITION_CATALOG,
+  OFFICIAL_TRANSITIONS_BY_ID,
+  OFFICIAL_TRANSITIONS_BY_SLUG,
+  getOfficialTransitionMeta,
+  recommendTransitionsForMood,
+  createOfficialTransition,
+  // Pure transition math & choreography helpers
+  computeDeckleEdgePoints,
+  computeDoorwayPolygon,
+  computeGraphicMatchPath,
+  computeMorphPolygon,
+  computePageFlipAngles,
+  computeSpeedRampProgress,
+  computeSpeedRampTime,
+  computeSplitScreenRatio,
+  computeTransitionParticles,
+  resolveRtlHorizontalSign,
+  // 01–10: Character & Camera
+  walkInTransition,
+  runningMatchTransition,
+  doorwayTransition,
+  storyRevealTransition,
+  lookAndRevealTransition,
+  punchZoomTransition,
+  zoomOutTransition,
+  whipPanOfficialTransition,
+  trackingTransition,
+  tiltRevealTransition,
+  // 11–24: Material & Atmosphere
+  morphTransition,
+  shapeWipeTransition,
+  drawOnTransition,
+  paperCutTransition,
+  particleTransformationTransition,
+  foregroundWipeTransition,
+  dayToNightTransition,
+  parallaxTransition,
+  irisTransition,
+  environmentalSweepTransition,
+  flashTransition,
+  shadowRevealTransition,
+  motionBlurTransition,
+  silhouetteFadeTransition,
+  // 25–30: Editorial, 3D & Match Cuts
+  splitScreenTransition,
+  rotation3dTransition,
+  pageFlipTransition,
+  speedRampTransition,
+  flyThroughTransition,
+  graphicMatchCutTransition,
+} from './transitions';
+export type {
+  HalalTransitionSfxRef,
+  OfficialTransitionId,
+  OfficialTransitionKey,
+  OfficialTransitionMeta,
+  OfficialTransitionSlug,
+  RecommendTransitionsOptions,
+  TransitionCategory,
+  TransitionFlowDirection,
+  TransitionIntegrationMode,
+  TransitionIntensity,
+  DecklePoint,
+  DoorwayArchStyle,
+  GraphicMatchMotif,
+  MorphVariant,
+  PageFlipMetrics,
+  PolygonPair,
+  SpeedRampProgressResult,
+  TransitionParticleSpec,
+  WalkInTransitionProps,
+  RunningMatchTransitionProps,
+  DoorwayTransitionProps,
+  StoryRevealTransitionProps,
+  LookAndRevealTransitionProps,
+  PunchZoomTransitionProps,
+  ZoomOutTransitionProps,
+  WhipPanOfficialProps,
+  TrackingTransitionProps,
+  TiltRevealTransitionProps,
+  MorphTransitionProps,
+  ShapeWipeKind,
+  ShapeWipeTransitionProps,
+  DrawOnTransitionProps,
+  PaperCutTransitionProps,
+  ParticleTransformationTransitionProps,
+  ForegroundWipeMotif,
+  ForegroundWipeTransitionProps,
+  DayToNightTransitionProps,
+  ParallaxTransitionProps,
+  IrisTransitionProps,
+  EnvironmentalElement,
+  EnvironmentalSweepTransitionProps,
+  FlashTone,
+  FlashTransitionProps,
+  ShadowRevealTransitionProps,
+  MotionBlurTransitionProps,
+  SilhouetteFadeTransitionProps,
+  SplitScreenTransitionProps,
+  Rotation3dTransitionProps,
+  PageFlipTransitionProps,
+  SpeedRampTransitionProps,
+  FlyThroughTransitionProps,
+  GraphicMatchCutTransitionProps,
+} from './transitions';

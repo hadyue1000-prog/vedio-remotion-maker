@@ -1,10 +1,15 @@
 import React, { useId } from 'react';
 import { MOOD_LIGHTING_PRESETS, THOBE_PALETTES } from '../brandTheme';
-import { clamp, computeV3Joints, offsetV3Joints } from './kinematics';
+import {
+  CharacterEmotionAura,
+  computeEmotionCrownAnchor,
+  resolveEmotionLightingBoost,
+} from '../CharacterEmotionAura';
+import { SEG, clamp, computeV3Joints, offsetV3Joints } from './kinematics';
 import { SoftGroundShadow } from './SoftGroundShadow';
 import { SideThobeView } from './SideThobeView';
 import { FrontBackThobeView } from './FrontBackThobeView';
-import type { FootContactPoint, SculptedSilhouetteProps, V3Pose } from './types';
+import type { FootContactPoint, SculptedSilhouetteProps, V3Pose, Vec2 } from './types';
 
 /**
  * Sabeel v10.0 — Sculpted Faceless Aniconic Character Engine (100% ZERO Facial Features!)
@@ -64,6 +69,12 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
   enableBreathing = true,
   tremor = 0,
   innerHeartGlow = 0,
+  emotion,
+  emotionIntensity,
+  emotionScale,
+  emotionOffsetX = 0,
+  emotionOffsetY = 0,
+  autoEmotionLighting = true,
   timeSec,
   frame = 0,
   fps = 30,
@@ -74,6 +85,21 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
   if (opacity <= 0.01) return null;
 
   const tSec = timeSec !== undefined ? timeSec : frame / Math.max(1, fps);
+
+  const resolvedEmotionIntensity = emotion ? clamp(emotionIntensity ?? 1, 0, 1) : 0;
+  const emotionBoost =
+    emotion && resolvedEmotionIntensity > 0.02 && autoEmotionLighting
+      ? resolveEmotionLightingBoost(emotion, resolvedEmotionIntensity)
+      : undefined;
+
+  const resolvedGazeBounceColor = gazeBounceColor ?? emotionBoost?.gazeBounceColor;
+  const resolvedGazeBounceIntensity =
+    gazeBounceColor !== undefined
+      ? gazeBounceIntensity
+      : emotionBoost
+        ? emotionBoost.gazeBounceIntensity
+        : gazeBounceIntensity;
+  const resolvedTremor = tremor > 0.01 ? tremor : (emotionBoost?.tremorBoost ?? 0);
 
   const presetColors = thobePreset ? THOBE_PALETTES[thobePreset] : undefined;
   const resolvedColor = color ?? presetColors?.color ?? '#F2ECE1';
@@ -89,10 +115,10 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
   const resolvedHeadCueMode = headCueMode ?? (opacity < 0.78 ? 'lightPlane' : 'sculptedCap');
 
   const breathCycle = enableBreathing ? Math.sin(tSec * 3.9) : 0;
-  const trembleWave = tremor > 0.01 ? Math.sin(tSec * 28.0) * tremor : 0;
+  const trembleWave = resolvedTremor > 0.01 ? Math.sin(tSec * 28.0) * resolvedTremor : 0;
 
   const livedPose: V3Pose =
-    enableBreathing || tremor > 0.01
+    enableBreathing || resolvedTremor > 0.01
       ? {
           ...pose,
           torsoLean: pose.torsoLean + breathCycle * 0.55 + trembleWave * 0.8,
@@ -180,8 +206,8 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
         headYaw={resolvedHeadYaw}
         headCueMode={resolvedHeadCueMode}
         hairColor={hairColor}
-        gazeBounceColor={gazeBounceColor}
-        gazeBounceIntensity={gazeBounceIntensity}
+        gazeBounceColor={resolvedGazeBounceColor}
+        gazeBounceIntensity={resolvedGazeBounceIntensity}
         isBackView={viewAngle === 'back'}
         depthWalkPhase={depthWalkPhase}
         depthWalkBlend={depthWalkBlend}
@@ -211,8 +237,8 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
         headYaw={resolvedHeadYaw}
         headCueMode={resolvedHeadCueMode}
         hairColor={hairColor}
-        gazeBounceColor={gazeBounceColor}
-        gazeBounceIntensity={gazeBounceIntensity}
+        gazeBounceColor={resolvedGazeBounceColor}
+        gazeBounceIntensity={resolvedGazeBounceIntensity}
         lightSide={lightSide}
         color={resolvedColor}
         backColor={resolvedBackColor}
@@ -292,6 +318,49 @@ export const SculptedSilhouette: React.FC<SculptedSilhouetteProps> = ({
       )}
 
       {renderBody(false)}
+
+      {/* Official v10.2 Faceless Expressive Emotion Cue anchored cleanly ABOVE head crown (zero overlap!) */}
+      {emotion && resolvedEmotionIntensity > 0.02 && (() => {
+        let headAnchor: Vec2 = j.head;
+        if (isFrontOrBack) {
+          const isKneelingFB =
+            (livedPose.pelvisDrop ?? 0) >= 20 && Math.min(livedPose.lKnee, livedPose.rKnee) <= -106;
+          const isSeatedFB =
+            !isKneelingFB && (livedPose.pelvisDrop ?? 0) >= 20 && Math.max(livedPose.lHip, livedPose.rHip) >= 58;
+          const walkAmtFB = !isKneelingFB && !isSeatedFB ? clamp(depthWalkBlend, 0, 1) : 0;
+          const stepSinFB = Math.sin(depthWalkPhase);
+          const hipSwayXFB = -stepSinFB * 2.4 * scale * walkAmtFB;
+          const walkBobYFB = -(0.5 - 0.5 * Math.cos(depthWalkPhase * 2)) * 3.8 * scale * walkAmtFB;
+          const breatheYFB = Math.sin(tSec * 3.9) * 1.4 * scale;
+          const fbFloor = (groundY ?? floorPlaneY) - airLift * scale;
+          const pelvisYFB =
+            (isKneelingFB
+              ? fbFloor - 56 * scale
+              : isSeatedFB
+                ? fbFloor - 82 * scale
+                : fbFloor - 118 * scale) + walkBobYFB;
+          const headYFB = pelvisYFB - (SEG.torso + SEG.neck + SEG.headR * 0.92) * scale + breatheYFB;
+          headAnchor = { x: x + jitterX + hipSwayXFB, y: headYFB };
+        }
+        const crown = computeEmotionCrownAnchor(
+          headAnchor,
+          scale,
+          headwear,
+          emotionOffsetX,
+          emotionOffsetY
+        );
+        return (
+          <CharacterEmotionAura
+            x={crown.x}
+            y={crown.y}
+            emotion={emotion}
+            intensity={resolvedEmotionIntensity}
+            timeSec={tSec}
+            scale={emotionScale ?? clamp(scale / 2.0, 0.55, 1.35)}
+            facing={facing}
+          />
+        );
+      })()}
     </g>
   );
 };
