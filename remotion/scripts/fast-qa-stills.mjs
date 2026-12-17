@@ -16,8 +16,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { bundle } from '@remotion/bundler';
-import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
+import {
+  bootstrapAndroidRuntime,
+  bundleStudioProject,
+  getStudioChromiumOptions,
+  loadStudioPackage,
+} from './android-runtime.mjs';
 import {
   cleanupTempPath,
   createIsolatedPublicDir,
@@ -28,6 +32,13 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
+
+bootstrapAndroidRuntime();
+const { openBrowser, renderStill, selectComposition } = loadStudioPackage(
+  '@remotion/renderer',
+  REMOTION_ROOT
+);
+const chromiumOptions = getStudioChromiumOptions();
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));
@@ -136,7 +147,8 @@ try {
   console.log(
     `[Fast QA v10.0] Bundling "${compId}" (${entry.scoped ? 'single-project entry' : 'full Root.tsx'}, ${staged.isolated ? `isolated -> inputs/${staged.resolvedSlug}` : 'full public'})...`
   );
-  serveUrl = await bundle({
+  serveUrl = await bundleStudioProject({
+    remotionRoot: REMOTION_ROOT,
     entryPoint: entry.entryPoint,
     publicDir: staged.publicDir,
   });
@@ -144,21 +156,26 @@ try {
   const browser = await openBrowser('chrome', {
     browserExecutable,
     chromeMode,
-    chromiumOptions: { gl: 'angle' },
+    chromiumOptions,
   });
 
   try {
+    // Use distinct ephemeral ports per call so Chromium never reuses a stale keep-alive
+    // TCP socket from selectComposition() when renderStill() opens its next local server!
+    const basePort = 34000 + Math.floor(Math.random() * 6000);
     const composition = await selectComposition({
       serveUrl,
       id: compId,
       puppeteerInstance: browser,
+      port: basePort,
     });
 
     console.log(
       `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? `ON:${uiDir}` : 'off'}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
     );
 
-    for (const frame of frames) {
+    for (let idx = 0; idx < frames.length; idx++) {
+      const frame = frames[idx];
       const clamped = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(frame)));
       const baseName = `f${String(clamped).padStart(4, '0')}`;
       const file = path.join(outDir, `${baseName}.jpg`);
@@ -171,6 +188,7 @@ try {
         jpegQuality: 88,
         scale,
         puppeteerInstance: browser,
+        port: basePort + 1 + idx,
         timeoutInMilliseconds: 60000,
       });
       if (emitSafeZones) {

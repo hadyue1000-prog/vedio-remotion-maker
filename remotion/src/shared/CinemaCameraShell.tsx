@@ -1,5 +1,13 @@
-import React from 'react';
-import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import React, { useEffect } from 'react';
+import {
+  AbsoluteFill,
+  Img,
+  continueRender,
+  delayRender,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { MOOD_LIGHTING_PRESETS, type VocalMoodLighting } from './brandTheme';
 import { WatermarkTypography } from './KineticTypography';
 import { ParticleField } from './ParticleField';
@@ -117,6 +125,7 @@ const DEFAULT_THEME_STYLES: Record<
 };
 
 const FILM_GRAIN_SRC = staticFile('shared/cinema-grain-256.png');
+let filmGrainPreloaded = false;
 
 /**
  * Sabeel v10.0 Pure Visual Expressive Cinema Camera Shell
@@ -156,6 +165,32 @@ export const CinemaCameraShell: React.FC<CinemaCameraShellProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
+  // Preload the 50KB film-grain tile once via native Image.onload (avoids Chromium 158 headless
+  // img.decode() deadlocks on culled 2x2 opacity:0.001 <Img> elements while guaranteeing Frame-0 crispness).
+  useEffect(() => {
+    if (filmGrainOpacity <= 0.005 || filmGrainPreloaded || typeof window === 'undefined') return;
+    const handle = delayRender('Preload film grain tile');
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      filmGrainPreloaded = true;
+      continueRender(handle);
+    };
+    const img = new window.Image();
+    const fallbackTimer = window.setTimeout(finish, 2500);
+    img.onload = finish;
+    img.onerror = finish;
+    img.src = FILM_GRAIN_SRC;
+    if (img.complete && img.naturalWidth > 0) {
+      finish();
+    }
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      finish();
+    };
+  }, [filmGrainOpacity]);
   const localSec = frame / fps;
   const globalSec = sceneStartSec + localSec;
   const rms = getRms ? getRms(globalSec) : 0;
@@ -228,21 +263,6 @@ export const CinemaCameraShell: React.FC<CinemaCameraShellProps> = ({
         backgroundColor: isLightMode ? '#F6F1EA' : '#090807',
       }}
     >
-      {/* Hidden 2x2 Img forces Remotion delayRender to decode grain tile before Frame 0! */}
-      {filmGrainOpacity > 0.005 && (
-        <Img
-          src={FILM_GRAIN_SRC}
-          alt=""
-          style={{
-            position: 'absolute',
-            width: 2,
-            height: 2,
-            opacity: 0.001,
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
       {/* 0. FULL-BLEED ATMOSPHERIC SKY */}
       <AbsoluteFill style={{ background: resolvedSky, pointerEvents: 'none' }} />
 

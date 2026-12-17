@@ -58,9 +58,42 @@ import { SabeelHadithAlbitaqahMain } from './projects/sabeel-hadith-albitaqah/Ma
 import { SABEEL_LAW_SAHABA_JIBRILA_CONFIG } from './projects/sabeel-law-sahaba-jibrila/config';
 import { SabeelLawSahabaJibrilaMain } from './projects/sabeel-law-sahaba-jibrila/Main';
 
+import { SABEEL_LA_TANZURU_ARBAB_CONFIG } from './projects/sabeel-la-tanzuru-arbab/config';
+import { SabeelLaTanzuruArbabMain } from './projects/sabeel-la-tanzuru-arbab/Main';
+
+import { SABEEL_ARBAA_MAHABIS_CONFIG } from './projects/sabeel-arbaa-mahabis/config';
+import { SabeelArbaaMahabisMain } from './projects/sabeel-arbaa-mahabis/Main';
+
+import { SABEEL_ABU_AZIZA_CONFIG } from './projects/sabeel-abu-aziza/config';
+import { SabeelAbuAzizaMain } from './projects/sabeel-abu-aziza/Main';
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id={SABEEL_ABU_AZIZA_CONFIG.slug}
+        component={SabeelAbuAzizaMain}
+        durationInFrames={SABEEL_ABU_AZIZA_CONFIG.totalDurationInFrames}
+        fps={SABEEL_ABU_AZIZA_CONFIG.fps}
+        width={SABEEL_ABU_AZIZA_CONFIG.width}
+        height={SABEEL_ABU_AZIZA_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_ARBAA_MAHABIS_CONFIG.slug}
+        component={SabeelArbaaMahabisMain}
+        durationInFrames={SABEEL_ARBAA_MAHABIS_CONFIG.totalDurationInFrames}
+        fps={SABEEL_ARBAA_MAHABIS_CONFIG.fps}
+        width={SABEEL_ARBAA_MAHABIS_CONFIG.width}
+        height={SABEEL_ARBAA_MAHABIS_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_LA_TANZURU_ARBAB_CONFIG.slug}
+        component={SabeelLaTanzuruArbabMain}
+        durationInFrames={SABEEL_LA_TANZURU_ARBAB_CONFIG.totalDurationInFrames}
+        fps={SABEEL_LA_TANZURU_ARBAB_CONFIG.fps}
+        width={SABEEL_LA_TANZURU_ARBAB_CONFIG.width}
+        height={SABEEL_LA_TANZURU_ARBAB_CONFIG.height}
+      />
       <Composition
         id={SABEEL_LAW_SAHABA_JIBRILA_CONFIG.slug}
         component={SabeelLawSahabaJibrilaMain}

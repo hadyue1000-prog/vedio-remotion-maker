@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {
+  bootstrapAndroidRuntime,
+  getAndroidBrowserCandidates,
+  isAndroidRuntime,
+} from './android-runtime.mjs';
+
+bootstrapAndroidRuntime();
 
 /**
  * Sabeel Studio v10.0 — Portable Chrome / Headless-Shell Discovery
@@ -76,18 +83,21 @@ export function getBrowserCandidates() {
   const envPath = process.env.SABEEL_CHROME_PATH?.trim();
   return [
     ...(envPath ? [envPath] : []),
+    ...(isAndroidRuntime() ? getAndroidBrowserCandidates() : []),
     ...findCachedHeadlessShells(),
     ...getSystemBrowserCandidates(),
   ];
 }
 
 export function detectBrowser() {
+  const isAndroid = isAndroidRuntime();
   const candidates = getBrowserCandidates();
   const browserExecutable = candidates.find((p) => fs.existsSync(p)) ?? null;
-  const chromeMode = browserExecutable?.includes('headless-shell')
-    ? 'headless-shell'
-    : 'chrome-for-testing';
-  return { browserExecutable, chromeMode };
+  const chromeMode =
+    !isAndroid && browserExecutable?.includes('headless-shell')
+      ? 'headless-shell'
+      : 'chrome-for-testing';
+  return { browserExecutable, chromeMode, isAndroid };
 }
 
 /**

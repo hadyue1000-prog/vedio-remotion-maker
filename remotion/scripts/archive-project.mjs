@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveProjectOutputLayout } from './publish-pack.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,7 +60,9 @@ function moveSafe(src, dest) {
   }
 }
 
+const layout = resolveProjectOutputLayout(REMOTION_ROOT, slug);
 const items = [
+  { src: layout.folder, dest: path.join(archiveBase, layout.safeName) },
   { src: path.join(REMOTION_ROOT, 'out', `${slug}.mp4`), dest: path.join(archiveBase, `${slug}.mp4`) },
   { src: path.join(REMOTION_ROOT, 'out', `${slug}-pack`), dest: path.join(archiveBase, `${slug}-pack`) },
   { src: path.join(REMOTION_ROOT, 'public', 'inputs', slug), dest: path.join(archiveBase, 'inputs') },

@@ -154,6 +154,11 @@ export function lintProject(remotionRoot, slug) {
       re: /<TopCornerSignature\b[^>]*\btop=\{\s*(?:[0-9]{1,2}|1[0-5][0-9])\s*\}/g,
       msg: () => 'TopCornerSignature `top` < 160px can collide with Shorts/Reels/TikTok top chrome (v10 default is 188).',
     },
+    {
+      rule: 'RASTER_BG_IMAGE_DISCOURAGED',
+      re: /\bbgImage\s*=\s*(?:\{[^}]*(?:plates\.|['"`][^'"`]+\.(?:jpg|jpeg|png|webp))|['"`][^'"`]+\.(?:jpg|jpeg|png|webp))/gi,
+      msg: () => 'Official Sabeel standard uses 100% code-built True 2.5D Stage-Lock SVG backdrops (`components/SceneBackdrops.tsx`) instead of raster `bgImage` plates.',
+    },
   ];
 
   const mainPath = path.join(projDir, 'Main.tsx');
@@ -164,6 +169,9 @@ export function lintProject(remotionRoot, slug) {
     }
     if (!/\blang\s*=\s*["']ar["']/.test(mainCode)) {
       push('warning', 'MISSING_AR_LANG', mainPath, 1, 'Main.tsx root wrapper should declare `lang="ar"` for Arabic content.');
+    }
+    if (/\bTransitionSeries\b/.test(mainCode) && !/\bFadedSfxTrack\b/.test(mainCode)) {
+      push('warning', 'MISSING_TRANSITION_SFX_TRACK', mainPath, 1, 'Main.tsx uses `<TransitionSeries>` without `<FadedSfxTrack />` — pair scene transitions with audible click-free halal SFX (`buildTransitionSfxCues`).');
     }
   }
 

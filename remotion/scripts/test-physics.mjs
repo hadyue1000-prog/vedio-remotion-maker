@@ -9,18 +9,43 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import esbuild from 'esbuild';
+import {
+  bootstrapAndroidRuntime,
+  getAndroidEngineDir,
+  isAndroidRuntime,
+  loadStudioPackage,
+} from './android-runtime.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
 
-const tmpDir = path.join(REMOTION_ROOT, '.cache', `test-physics-${process.pid}-${Date.now()}`);
+const isAndroid = bootstrapAndroidRuntime();
+const esbuild = loadStudioPackage('esbuild', REMOTION_ROOT);
+
+const tmpDir = isAndroid
+  ? fs.mkdtempSync(path.join(os.tmpdir(), `sabeel-test-physics-${process.pid}-`))
+  : path.join(REMOTION_ROOT, '.cache', `test-physics-${process.pid}-${Date.now()}`);
 fs.mkdirSync(tmpDir, { recursive: true });
 const bundlePath = path.join(tmpDir, 'shared-bundle.mjs');
+
+let esbuildResolveDir = REMOTION_ROOT;
+if (isAndroid) {
+  // Go-based esbuild can fail to walk Android FUSE / 0711 parent directories on /storage/emulated/0;
+  // staging src/shared into internal $TMPDIR (~350 KB) with engine node_modules symlink is instant & 100% reliable.
+  fs.cpSync(path.join(REMOTION_ROOT, 'src', 'shared'), path.join(tmpDir, 'src', 'shared'), {
+    recursive: true,
+  });
+  const engineDir = getAndroidEngineDir();
+  if (engineDir) {
+    fs.symlinkSync(path.join(engineDir, 'node_modules'), path.join(tmpDir, 'node_modules'), 'dir');
+  }
+  esbuildResolveDir = tmpDir;
+}
 
 // Bundle pure runtime exports from actual src/shared/ files
 const entrySource = `
@@ -44,9 +69,26 @@ const entrySource = `
     computeStartleRecoil,
     computeWalkLocomotion,
   } from './src/shared/MotionPhysics.ts';
-  export { STUDIO_DEFAULTS } from './src/shared/brandTheme.ts';
+  export { BRAND_THEME, STUDIO_DEFAULTS, VISUAL_STYLE_TOKENS } from './src/shared/brandTheme.ts';
   export { computeMushafPageTurnX } from './src/shared/LivingArtisanProps.tsx';
-  export { computeMaskRevealMetrics } from './src/shared/StudioTransitions.tsx';
+  export {
+    OFFICIAL_TRANSITION_CATALOG,
+    OFFICIAL_TRANSITIONS_BY_ID,
+    OFFICIAL_TRANSITIONS_BY_SLUG,
+    computeDeckleEdgePoints,
+    computeDoorwayPolygon,
+    computeGraphicMatchPath,
+    computeMaskRevealMetrics,
+    computeMorphPolygon,
+    computePageFlipAngles,
+    computeSpeedRampProgress,
+    computeSpeedRampTime,
+    computeSplitScreenRatio,
+    computeTransitionParticles,
+    createOfficialTransition,
+    getOfficialTransitionMeta,
+    recommendTransitionsForMood,
+  } from './src/shared/StudioTransitions.tsx';
   export {
     V3_POSES,
     computeV3Joints,
@@ -54,17 +96,26 @@ const entrySource = `
     resolveAniconicHeadOrientation,
   } from './src/shared/SculptedSilhouetteRig.tsx';
   export {
+    buildTransitionSfxCues,
     computeSfxEnvelope,
     createRmsLookup,
+    createTransitionSfxCue,
+    resolveTransitionSfxAsset,
   } from './src/shared/AudioEngine.tsx';
+  export {
+    OFFICIAL_CHARACTER_EMOTIONS,
+    computeEmotionCrownAnchor,
+    resolveEmotionLightingBoost,
+  } from './src/shared/CharacterEmotionAura.tsx';
 `;
 
 await esbuild.build({
   stdin: {
     contents: entrySource,
-    resolveDir: REMOTION_ROOT,
+    resolveDir: esbuildResolveDir,
     loader: 'ts',
   },
+  absWorkingDir: esbuildResolveDir,
   bundle: true,
   format: 'esm',
   platform: 'node',
@@ -472,4 +523,230 @@ test('Arabic RTL visual direction: flow constants, Mushaf page flip, diagonalWip
   }
   assert.equal(lastBlend, 0);
   assert.ok(sawIntermediate, 'RTL walk should smoothly decelerate before closed obstacle');
+});
+
+test('Official 30-Transition Catalog (01–30): complete registry, valid halal SFX refs, dispatcher & policy safety', () => {
+  const expectedNames = [
+    'Walk-In',
+    'Running Match',
+    'Doorway',
+    'Story Reveal',
+    'Look & Reveal',
+    'Punch Zoom',
+    'Zoom Out',
+    'Whip Pan',
+    'Tracking',
+    'Tilt Reveal',
+    'Morph',
+    'Shape Wipe',
+    'Draw-On',
+    'Paper Cut',
+    'Particle Transformation',
+    'Foreground Wipe',
+    'Day to Night',
+    'Parallax',
+    'Iris',
+    'Environmental Sweep',
+    'Flash',
+    'Shadow Reveal',
+    'Motion Blur',
+    'Silhouette Fade',
+    'Split Screen',
+    '3D Rotation',
+    'Page Flip',
+    'Speed Ramp',
+    'Fly Through',
+    'Graphic Match Cut',
+  ];
+
+  const catalog = mod.OFFICIAL_TRANSITION_CATALOG;
+  assert.equal(catalog.length, 30);
+
+  const slugs = new Set();
+  for (let i = 0; i < 30; i++) {
+    const item = catalog[i];
+    const id = String(i + 1).padStart(2, '0');
+    assert.equal(item.id, id);
+    assert.equal(item.number, i + 1);
+    assert.equal(item.name, expectedNames[i]);
+    assert.equal(item.singleMount, true);
+    assert.equal(item.rtlDefault, true);
+    assert.ok(item.minFrames >= 6 && item.minFrames <= item.defaultDurationFrames && item.defaultDurationFrames <= item.maxFrames);
+    assert.ok(!slugs.has(item.slug), `Duplicate slug: ${item.slug}`);
+    slugs.add(item.slug);
+
+    // Verify metadata lookup & dispatcher by BOTH numeric ID and slug
+    assert.equal(mod.getOfficialTransitionMeta(id).slug, item.slug);
+    assert.equal(mod.getOfficialTransitionMeta(item.slug).id, id);
+    const byId = mod.createOfficialTransition(id);
+    const bySlug = mod.createOfficialTransition(item.slug);
+    assert.equal(typeof byId.component, 'function');
+    assert.equal(byId.component, bySlug.component);
+
+    // Verify 100% real, halal SFX key (never ding!)
+    assert.ok(!item.suggestedSfx.includes('ding'), `Forbidden ding SFX in transition ${id}`);
+    const [group, key] = item.suggestedSfx.split('.');
+    assert.ok(
+      mod.BRAND_THEME.assets[group] && key in mod.BRAND_THEME.assets[group],
+      `Broken SFX ref "${item.suggestedSfx}" on transition ${id}`
+    );
+  }
+
+  // Verify mood recommendations return ranked subsets respecting filters
+  const hopeSubtle = mod.recommendTransitionsForMood('hope', { intensity: 'subtle', limit: 5 });
+  assert.ok(hopeSubtle.length === 5);
+  assert.ok(hopeSubtle.every((t) => t.intensity === 'subtle' && t.bestMoods.includes('hope')));
+
+  // Verify zero static SVG <defs> IDs, zero <text>, zero Math.random in transitions/ (strip comments like lint-policy.mjs)
+  const transDir = path.join(REMOTION_ROOT, 'src', 'shared', 'transitions');
+  for (const fname of fs.readdirSync(transDir)) {
+    if (!/\.(ts|tsx)$/.test(fname)) continue;
+    const raw = fs.readFileSync(path.join(transDir, fname), 'utf8');
+    const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    assert.ok(
+      !/<(?:linearGradient|radialGradient|clipPath|mask|filter|pattern)\b[^>]*\bid=["'][^"'${}]+["']/.test(code),
+      `Static SVG defs id found in transitions/${fname}`
+    );
+    assert.ok(!/<text(?:\s|>)/.test(code), `Forbidden SVG <text> found in transitions/${fname}`);
+    assert.ok(!/\bMath\.random\s*\(/.test(code), `Non-deterministic Math.random() found in transitions/${fname}`);
+  }
+});
+
+test('Official transition math: RTL Page Flip, Split Screen plateau, Speed Ramp monotonicity, Doorway full-corner coverage & deterministic particles', () => {
+  // 1. Arabic RTL Page Flip hinges on RIGHT spine ('100% 50%') with positive rotateY (lifts LEFT edge toward viewer)
+  const rtlMid = mod.computePageFlipAngles(0.5, 'rtl');
+  const ltrMid = mod.computePageFlipAngles(0.5, 'ltr');
+  assert.equal(rtlMid.transformOrigin, '100% 50%');
+  assert.ok(rtlMid.rotateYDeg > 40 && rtlMid.rotateYDeg < 55);
+  assert.equal(ltrMid.transformOrigin, '0% 50%');
+  assert.ok(ltrMid.rotateYDeg < -40 && ltrMid.rotateYDeg > -55);
+  assert.equal(mod.computePageFlipAngles(1, 'rtl').pageOpacity, 0);
+
+  // 2. Split Screen stays monotonic and holds gently near 0.50 during comparison window
+  let prevSplit = -1;
+  for (let i = 0; i <= 40; i++) {
+    const r = mod.computeSplitScreenRatio(i / 40, 0.28);
+    assert.ok(r >= prevSplit - 1e-9 && r >= 0 && r <= 1);
+    prevSplit = r;
+  }
+  assert.ok(Math.abs(mod.computeSplitScreenRatio(0.5, 0.28) - 0.5) < 0.02);
+
+  // 3. Speed Ramp curve & in-scene time remapper are strictly monotonic and continuous
+  let prevWarp = -1;
+  let prevTime = -Infinity;
+  for (let i = 0; i <= 50; i++) {
+    const u = i / 50;
+    const sp = mod.computeSpeedRampProgress(u, 1.0);
+    assert.ok(sp.warped >= prevWarp - 1e-9);
+    prevWarp = sp.warped;
+    const t = mod.computeSpeedRampTime(u * 6, 2, 4, 2.8);
+    assert.ok(t >= prevTime, `Speed ramp time regressed at u=${u}`);
+    prevTime = t;
+  }
+  assert.ok(mod.computeSpeedRampProgress(0.5, 1.0).velocityPeak > 0.99);
+  assert.equal(mod.computeSpeedRampTime(1.5, 2, 4, 2.8), 1.5);
+  assert.ok(Math.abs(mod.computeSpeedRampTime(4.0, 2, 4, 2.8) - (4.0 + 1.8)) < 1e-6);
+
+  // 4. Doorway pointed Islamic arch covers all 4 screen corners at progress=1 (no corner pop!)
+  const doorFull = mod.computeDoorwayPolygon(1080, 1920, 1.0, 'islamicPointed', 50, 82);
+  assert.ok(doorFull.leftX < 0 && doorFull.rightX > 1080);
+  assert.ok(doorFull.springY < 0 && doorFull.topY < doorFull.springY);
+  assert.ok(doorFull.bottomY > 1920);
+
+  // 5. Morph, Graphic Match, Deckle edge & Particles are deterministic & NaN-free
+  const pA = mod.computeTransitionParticles(32, 1080, 1920, 0.5, 'rtl', 404);
+  const pB = mod.computeTransitionParticles(32, 1080, 1920, 0.5, 'rtl', 404);
+  assert.deepEqual(pA, pB);
+  assert.ok(pA.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.opacity >= 0 && p.opacity <= 1));
+
+  const deckle = mod.computeDeckleEdgePoints(1920, 540, 24, 20, 'vertical', 71);
+  assert.equal(deckle.length, 21);
+
+  for (const variant of ['organic', 'archToCircle', 'seedToBloom']) {
+    const mp = mod.computeMorphPolygon(1080, 1920, 50, 46, 0.5, variant);
+    assert.ok(mp.cssClipPath.startsWith('polygon(') && !mp.cssClipPath.includes('NaN'));
+  }
+  for (const motif of ['circle', 'arch', 'diamond', 'frame', 'teardrop', 'line']) {
+    const d = mod.computeGraphicMatchPath(motif, 540, 880, 110);
+    assert.ok(d.startsWith('M ') && !d.includes('NaN'));
+  }
+});
+
+test('Official adopted v10.1 standard: reduced bottom safe zone (340px / y=1580), pure-code Stage-Lock tokens & audible halal transition SFX builder', () => {
+  // 1. Reduced bottom safe zone gives generous vertical floor height (y <= 1580)
+  assert.equal(mod.STUDIO_DEFAULTS.safeZones.bottomUiInset, 340);
+  assert.equal(mod.STUDIO_DEFAULTS.safeZones.bottomSafeY, 1580);
+
+  // 2. Official code-built True 2.5D Stage-Lock backdrop tokens
+  assert.equal(mod.VISUAL_STYLE_TOKENS.backdropSource, 'pure-code-svg-zero-raster');
+  assert.equal(mod.VISUAL_STYLE_TOKENS.stageArchitecture, 'true-2.5d-stage-lock-procedural-svg');
+
+  // 3. buildTransitionSfxCues generates audible, click-free, 100% halal cues for every official transition + hard-cut
+  const specs = [
+    ...mod.OFFICIAL_TRANSITION_CATALOG.map((item, idx) => ({
+      id: `t-${item.id}`,
+      atFrame: (idx + 1) * 90,
+      transition: item.id,
+    })),
+    { id: 't-hc', atSec: 10.5, transition: 'hard-cut' },
+  ];
+  const cues = mod.buildTransitionSfxCues(specs, 30);
+  assert.equal(cues.length, 31);
+  for (const cue of cues) {
+    assert.ok(typeof cue.src === 'string' && cue.src.length > 0 && !cue.src.includes('ding'), `Invalid/forbidden SFX: ${cue.src}`);
+    assert.ok(cue.volume >= 0.1 && cue.volume <= 0.28, `Transition SFX volume should be clearly audible (0.10..0.28), got ${cue.volume}`);
+    assert.ok(cue.durationFrames >= 12);
+    assert.ok((cue.fadeInFrames ?? 0) >= 2 && (cue.fadeOutFrames ?? 0) >= 5);
+  }
+});
+
+test('Official adopted v10.2 Faceless Character Emotion Engine: 11 emotions, crown anchor clearance, lighting boost & policy safety', () => {
+  assert.equal(mod.STUDIO_DEFAULTS.version, '10.2');
+  assert.equal(mod.VISUAL_STYLE_TOKENS.characterEmotionSystem, 'official-faceless-matte-gouache-emotion-aura');
+
+  const expectedEmotions = [
+    'anger',
+    'indignation',
+    'sadness',
+    'weeping',
+    'awe',
+    'surprise',
+    'joy',
+    'doubt',
+    'earnest',
+    'stress',
+    'serenity',
+  ];
+  assert.equal(Object.keys(mod.OFFICIAL_CHARACTER_EMOTIONS).length, expectedEmotions.length);
+  for (const key of expectedEmotions) {
+    const meta = mod.OFFICIAL_CHARACTER_EMOTIONS[key];
+    assert.ok(meta && meta.id === key && meta.nameAr.length > 0);
+    const boost = mod.resolveEmotionLightingBoost(key, 0.8);
+    assert.ok(boost.gazeBounceColor.startsWith('#'));
+    assert.ok(boost.gazeBounceIntensity > 0 && boost.gazeBounceIntensity <= 0.6);
+    assert.ok(boost.tremorBoost >= 0 && boost.tremorBoost <= 1.0);
+  }
+
+  // Crown anchor rises cleanly above head & adds extra clearance for taqiyah / ghutra
+  const head = { x: 540, y: 1120 };
+  const bare = mod.computeEmotionCrownAnchor(head, 2.0, 'none');
+  const taq = mod.computeEmotionCrownAnchor(head, 2.0, 'taqiyah');
+  const ghu = mod.computeEmotionCrownAnchor(head, 2.0, 'ghutra');
+  assert.equal(bare.x, 540);
+  assert.ok(bare.y < head.y - 50, `Expected emotion anchor cleanly above head, got y=${bare.y}`);
+  assert.ok(taq.y < bare.y && ghu.y < taq.y, 'Headwear should add extra vertical crown clearance');
+
+  // Verify CharacterEmotionAura.tsx obeys ZERO static SVG defs ids, ZERO <text>, ZERO Math.random, ZERO facial parts
+  const emoSrc = fs.readFileSync(path.join(REMOTION_ROOT, 'src', 'shared', 'CharacterEmotionAura.tsx'), 'utf8');
+  const emoCode = emoSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  assert.ok(
+    !/<(?:linearGradient|radialGradient|clipPath|mask|filter|pattern)\b[^>]*\bid=["'][^"'${}]+["']/.test(emoCode),
+    'Static SVG defs id found in CharacterEmotionAura.tsx'
+  );
+  assert.ok(!/<text(?:\s|>)/.test(emoCode), 'Forbidden SVG <text> found in CharacterEmotionAura.tsx');
+  assert.ok(!/\bMath\.random\s*\(/.test(emoCode), 'Non-deterministic Math.random() found in CharacterEmotionAura.tsx');
+  assert.ok(
+    !/<(?:circle|ellipse|path|line)\b[^>]*\b(?:id|className|data-part)=["'][^"']*(?:eyebrow|pupil|nostril|mouth|lips|\beye[sLR]?\b)[^"']*["']/i.test(emoCode),
+    'Forbidden facial-feature markup found in CharacterEmotionAura.tsx'
+  );
 });

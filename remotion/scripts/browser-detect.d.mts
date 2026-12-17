@@ -3,6 +3,7 @@ export type DetectedChromeMode = 'headless-shell' | 'chrome-for-testing';
 export interface DetectedBrowser {
   browserExecutable: string | null;
   chromeMode: DetectedChromeMode;
+  isAndroid: boolean;
 }
 
 export interface IsolatedPublicDirOptions {
