@@ -1,4 +1,5 @@
 import { staticFile } from 'remotion';
+import { STUDIO_CONFIG, getVisualFlow } from './studioConfig';
 
 /**
  * Sabeel Studio v10.0 — Canonical 30fps Pure Visual Expressive Cinema Defaults
@@ -279,24 +280,29 @@ export const THOBE_PALETTES = {
 export type ThobePreset = keyof typeof THOBE_PALETTES;
 
 export const BRAND_THEME = {
-  brandName: 'سبيل',
-  brandNameEn: 'Sabeel',
+  brandName: STUDIO_CONFIG.channel.name,
+  brandNameEn: STUDIO_CONFIG.channel.nameEn,
   studioVersion: STUDIO_DEFAULTS.version,
-  direction: 'rtl' as const,
-  lang: 'ar' as const,
+  direction: STUDIO_CONFIG.channel.direction,
+  lang: STUDIO_CONFIG.channel.language,
+  channel: STUDIO_CONFIG.channel,
+  contentProfile: STUDIO_CONFIG.contentProfile,
+  studioConfig: STUDIO_CONFIG,
+  visualFlow: getVisualFlow(STUDIO_CONFIG.channel.direction, STUDIO_CONFIG.video.width),
   defaults: STUDIO_DEFAULTS,
   thobePalettes: THOBE_PALETTES,
   moodLighting: MOOD_LIGHTING_PRESETS,
   visualStyle: VISUAL_STYLE_TOKENS,
   colors: {
-    primary: '#BA855E',
-    backgroundDark: '#14110F',
-    surfaceDark: '#1F1A16',
-    backgroundLight: '#F6F1EA',
-    accentGold: '#E6C9A8',
-    textPrimaryDark: '#F6F1EA',
+    primary: STUDIO_CONFIG.brand.colors.primary,
+    backgroundDark: STUDIO_CONFIG.brand.colors.backgroundDark,
+    surfaceDark: STUDIO_CONFIG.brand.colors.surfaceDark,
+    backgroundLight: STUDIO_CONFIG.brand.colors.backgroundLight,
+    accentGold: STUDIO_CONFIG.brand.colors.accent,
+    glow: STUDIO_CONFIG.brand.colors.glow,
+    textPrimaryDark: STUDIO_CONFIG.brand.colors.backgroundLight,
     textMutedDark: '#B8A99A',
-    textPrimaryLight: '#14110F',
+    textPrimaryLight: STUDIO_CONFIG.brand.colors.backgroundDark,
   },
   storyAccents: {
     warningCrimson: '#FF6B63',
@@ -327,7 +333,7 @@ export const BRAND_THEME = {
     },
   },
   assets: {
-    logoPath: staticFile('shared/sabeel-logo.png'),
+    logoPath: staticFile(STUDIO_CONFIG.brand.logoFile),
     filmGrainPath: staticFile('shared/cinema-grain-256.png'),
     /** 100% Instrument-Free Halal Real-World Foley & Ambience Library (`public/sfx/halal/`) */
     halalFoley: {

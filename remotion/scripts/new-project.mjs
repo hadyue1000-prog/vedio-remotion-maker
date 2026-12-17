@@ -1,28 +1,37 @@
 #!/usr/bin/env node
 /**
- * Sabeel Studio v10.0 — New Pure Visual Project Scaffolder
+ * Expressive Cinema Studio v10.2 — Channel-Aware Project Scaffolder
  *
- * Generates an isolated, `typecheck`-clean, `lint:policy`-clean v10.0 project:
+ * Reads `remotion/studio.config.json` automatically so every new project matches your
+ * channel's language, RTL/LTR visual flow, aspect ratio, colors, logo, character mode,
+ * content niche, and creative policies!
+ *
+ * Generates an isolated, `typecheck`-clean, `lint:policy`-clean project:
  *   - `remotion/src/projects/<slug>/storyboard.md`
- *   - `remotion/src/projects/<slug>/source.json` (speaker attribution & Content ID audit log)
+ *   - `remotion/src/projects/<slug>/source.json` (attribution & audit log)
  *   - `remotion/src/projects/<slug>/audioEnvelope.json` (placeholder until `audio:prep` runs)
- *   - `remotion/src/projects/<slug>/config.ts` (uses shared `createRmsLookup`)
+ *   - `remotion/src/projects/<slug>/config.ts` (uses shared `STUDIO_CONFIG` & `createRmsLookup`)
+ *   - `remotion/src/projects/<slug>/components/SceneBackdrops.tsx` (100% code-built True 2.5D Stage-Lock)
  *   - `remotion/src/projects/<slug>/components/StoryVisuals.tsx`
  *   - `remotion/src/projects/<slug>/scenes/Scene01Opening.tsx`
- *   - `remotion/src/projects/<slug>/Main.tsx` (uses `FadedSfxTrack`, `DuckedAtmosphereBed`, `luminous-float` outro)
- *   - `remotion/public/inputs/<slug>/{bg,sfx}/.gitkeep`
+ *   - `remotion/src/projects/<slug>/Main.tsx`
+ *   - `remotion/public/inputs/<slug>/sfx/.gitkeep`
  *   - Registers `<Composition id="<slug>" />` in `remotion/src/Root.tsx`
  *
  * Usage:
- *   node scripts/new-project.mjs <slug> [--title="..."] [--speaker="..."] [--source-url="..."] [--mood=serenity] [--duration=30] [--dry-run] [--no-register]
+ *   npm run new -- <slug> [--title="..."] [--speaker="..."] [--source-url="..."] [--mood=serenity] [--duration=30] [--dry-run] [--no-register]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONTENT_TYPE_PRESETS, loadStudioConfig } from './studio-config-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
+
+const studioCfg = loadStudioConfig(REMOTION_ROOT);
+const preset = CONTENT_TYPE_PRESETS[studioCfg.channel.contentType] ?? CONTENT_TYPE_PRESETS.custom;
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith('--'));
@@ -30,16 +39,21 @@ const slug = positional[0];
 
 if (!slug || args.includes('--help') || args.includes('-h')) {
   console.log(`
-Sabeel Studio v10.0 — Project Scaffolder
+${studioCfg.channel.nameEn} Studio v10.2 — Channel-Aware Project Scaffolder
+Active Channel: ${studioCfg.channel.name} (${studioCfg.channel.nameEn}) | Niche: ${studioCfg.channel.contentType} | ${studioCfg.video.aspectRatio} (${studioCfg.video.width}x${studioCfg.video.height})
+
 Usage:
   node scripts/new-project.mjs <slug> [options]
 
+Example:
+  npm run new -- ${studioCfg.channel.slugPrefix}-ep01 --title="Episode Title"
+
 Options:
-  --title="<ar-title>"     Arabic episode working title
-  --speaker="<name>"       Speaker name for source.json attribution & publish pack
-  --source-url="<url>"     Original lecture / clip URL (Reused Content audit trail)
+  --title="<title>"        Episode working title
+  --speaker="<name>"       Speaker / host name for source.json & publish pack
+  --source-url="<url>"     Original source / reference URL
   --raw-file="<name>"      Source filename inside 00_inbox/
-  --mood=<preset>          serenity | sorrow | awe | hope | comedic | neutral (default: serenity)
+  --mood=<preset>          serenity | sorrow | awe | hope | comedic | neutral (default: ${studioCfg.contentProfile.defaultMood})
   --duration=<sec>         Initial placeholder duration in seconds (default: 30)
   --no-register            Do not edit src/Root.tsx
   --force                  Overwrite existing project folder
@@ -49,7 +63,9 @@ Options:
 }
 
 if (!/^[a-z0-9][a-z0-9-]{2,64}$/.test(slug)) {
-  console.error(`Error: Invalid slug "${slug}". Use lowercase kebab-case (e.g. sabeel-sabr-almuqmin).`);
+  console.error(
+    `Error: Invalid slug "${slug}". Use lowercase kebab-case (e.g. ${studioCfg.channel.slugPrefix}-ep01).`
+  );
   process.exit(1);
 }
 
@@ -58,17 +74,25 @@ const getOpt = (prefix, fallback = '') => {
   return hit ? hit.slice(prefix.length).replace(/^["']|["']$/g, '') : fallback;
 };
 
+const isRtl = studioCfg.channel.direction === 'rtl';
+const lang = studioCfg.channel.language;
+const dir = studioCfg.channel.direction;
 const titleAr = getOpt('--title=', slug);
-const speaker = getOpt('--speaker=', 'غير محدد — عدّل قبل النشر');
+const speaker = getOpt(
+  '--speaker=',
+  studioCfg.publishing.defaultSpeaker || (isRtl ? 'غير محدد — عدّل قبل النشر' : 'TBD — Edit before publishing')
+);
 const sourceUrl = getOpt('--source-url=', '');
 const rawFile = getOpt('--raw-file=', '');
 const validMoods = new Set(['serenity', 'sorrow', 'awe', 'hope', 'comedic', 'neutral']);
-const moodRaw = getOpt('--mood=', 'serenity').toLowerCase();
-const mood = validMoods.has(moodRaw) ? moodRaw : 'serenity';
-const durationSec = Math.max(5, Math.min(180, Number(getOpt('--duration=', '30')) || 30));
-const fps = 30;
+const moodRaw = getOpt('--mood=', studioCfg.contentProfile.defaultMood).toLowerCase();
+const mood = validMoods.has(moodRaw) ? moodRaw : studioCfg.contentProfile.defaultMood;
+const durationSec = Math.max(5, Math.min(300, Number(getOpt('--duration=', '30')) || 30));
+const fps = studioCfg.video.fps || 30;
+const canvasWidth = studioCfg.video.width || 1080;
+const canvasHeight = studioCfg.video.height || 1920;
 const totalFrames = Math.round(durationSec * fps);
-const outroFrames = 30;
+const outroFrames = Math.round(fps * 1.0);
 const outroStartFrame = Math.max(0, totalFrames - outroFrames);
 const force = args.includes('--force');
 const dryRun = args.includes('--dry-run');
@@ -91,6 +115,18 @@ if (fs.existsSync(projDir) && !force) {
 }
 
 const todayIso = new Date().toISOString().slice(0, 10);
+const groundYDefault = Math.round(canvasHeight * (canvasHeight >= 1600 ? 0.8047 : 0.84));
+const heroScaleDefault = canvasHeight >= 1600 ? 2.05 : Number(((canvasHeight / 1920) * 2.15).toFixed(2));
+const archLeft = Math.round(canvasWidth * 0.27);
+const archRight = Math.round(canvasWidth * 0.73);
+const archMid = Math.round(canvasWidth * 0.5);
+const archSpringY = Math.round(canvasHeight * 0.34);
+const archTipY = Math.round(canvasHeight * 0.16);
+const wallDark = studioCfg.brand.colors.backgroundDark;
+const wallMid = studioCfg.brand.colors.surfaceDark;
+const wallAccent = studioCfg.brand.colors.primary;
+const strokeAccent = studioCfg.brand.colors.accent;
+const glowHex = studioCfg.brand.colors.glow;
 
 const files = [
   {
@@ -99,57 +135,63 @@ const files = [
   },
   {
     path: path.join(projDir, 'source.json'),
-    content: JSON.stringify(
-      {
-        schemaVersion: '1.0',
-        slug,
-        titleAr,
-        createdAt: todayIso,
-        studioVersion: '10.2',
-        speaker,
-        lectureTitle: '',
-        sourceUrl,
-        rawInboxFile: rawFile,
-        licenseNote: 'Transformative 100% code-built procedural architectural cinema, official v10.2 faceless character emotions & halal sound design with speaker credit',
-        musicChecked: false,
-        contentIdNotes: 'Verify raw clip contains zero musical instruments or copyrighted nasheed before export.',
-      },
-      null,
-      2
-    ) + '\n',
+    content:
+      JSON.stringify(
+        {
+          schemaVersion: '1.0',
+          slug,
+          titleAr,
+          createdAt: todayIso,
+          studioVersion: '10.2',
+          channelName: studioCfg.channel.name,
+          contentType: studioCfg.channel.contentType,
+          language: lang,
+          direction: dir,
+          speaker,
+          lectureTitle: '',
+          sourceUrl,
+          rawInboxFile: rawFile,
+          licenseNote: `Transformative 100% code-built procedural 2.5D cinema for ${studioCfg.channel.nameEn} (${studioCfg.channel.contentType})`,
+          musicChecked: studioCfg.contentProfile.audioPolicy !== 'halal-no-music',
+          contentIdNotes:
+            studioCfg.contentProfile.audioPolicy === 'halal-no-music'
+              ? 'Verify raw clip contains zero musical instruments or copyrighted audio before export.'
+              : 'Verify third-party audio clips comply with platform licensing before export.',
+        },
+        null,
+        2
+      ) + '\n',
   },
   {
     path: path.join(projDir, 'storyboard.md'),
-    content: `# Storyboard — ${titleAr} (\`${slug}\` · Sabeel v10.2 Pure Code 2.5D Stage-Lock + Official Faceless Emotions)
+    content: `# Storyboard — ${titleAr} (\`${slug}\` · ${studioCfg.channel.name} / ${studioCfg.channel.nameEn})
 
-- **المتحدث:** ${speaker}
-- **المزاج الأساسي:** \`${mood}\`
-- **الثوابت الإلزامية:** محرك \`Remotion / SVG 2.5D\` أصلي · **خلفيات معمارية مبنية بالكود 100% (\`components/SceneBackdrops.tsx\` — صفر صور خلفية)** · **ربط فيزيائي موحّد (\`True 2.5D Stage-Lock\`)** · **المشاهد التعبيرية المعتمدة للشخصيات (\`emotion\` في \`<SculptedSilhouette />\` و\`<CharacterEmotionAura />\`: غضب، غيرة إيمانية، حزن، بكاء، خشوع، دهشة، فرح، شك، صدق، توتر، سكينة)** · **\`100%\` صفر ملامح/وجوه** · **\`100%\` صفر نصوص/ترجمات** · صوتيات \`100%\` حلال مع **أصوات انتقالات مسموعة بين المشاهد (\`buildTransitionSfxCues\`)**.
+- **Channel:** ${studioCfg.channel.name} (\`${studioCfg.channel.nameEn}\`) · **Niche:** \`${studioCfg.channel.contentType}\` (${preset.labelAr} / ${preset.labelEn})${studioCfg.channel.contentTypeCustom ? ` — ${studioCfg.channel.contentTypeCustom}` : ''}
+- **${studioCfg.publishing.creditLabel}:** ${speaker}
+- **Format & Direction:** \`${canvasWidth}×${canvasHeight}\` (\`${studioCfg.video.aspectRatio}\`) @ \`${fps}fps\` · \`dir="${dir}" lang="${lang}"\`
+- **Primary Mood:** \`${mood}\` · **Character Mode:** \`${studioCfg.contentProfile.characterMode}\`
+- **Creative Policies:** On-Screen Text: \`${studioCfg.contentProfile.allowOnScreenText ? 'ALLOWED' : 'ZERO'}\` · Facial Features: \`${studioCfg.contentProfile.allowFacialFeatures ? 'ALLOWED' : '100% FACELESS'}\` · Audio: \`${studioCfg.contentProfile.audioPolicy}\`
 
-## 1. الفكرة المركزية والمثل البصري (\`Core Visual Parable\`)
-- *(اكتب هنا التشبيه البصري الملموس الذي يُفهم بالعين وحدها دون حرف واحد على الشاشة)*
+## 1. Core Visual Parable & Concept
+- *(${isRtl ? preset.storytellingGuidanceAr : preset.storytellingGuidanceEn})*
+- *(Describe the concrete visual metaphor and emotional beat arc for this episode)*
 
-## 2. اتجاه السرد البصري العربي (\`RTL Visual Flow\` — من اليمين إلى اليسار)
-- **التقدّم والدخول الطبيعي:** من **اليمين → اليسار** (\`fromX > toX\`, \`facing = -1\`، استخدم \`STUDIO_DEFAULTS.rtlVisualFlow\`).
-- **المقارنات والزمن (قبل → بعد / السبب → النتيجة):** البداية على **اليمين** والتحوّل/المآل على **اليسار** (والحق/النور في كفّة الميزان اليمنى ثقافياً «أصحاب اليمين»).
-- **الأدوات العربية والانتقالات:** المصحف يقلب **يسار → يمين** (\`readingDirection="rtl"\`)، الهاتف بمحاذاة يمينية (\`dir="rtl"\`)، وللانزلاق للأمام استخدم \`rtlForwardSlideTransition()\`.
-- **النطاق الآمن المزدوج المحدّث (عربي RTL + إنجليزي LTR):** أبقِ الشخصيات والأيدي داخل \`x ∈ [176, 904]\` والأقدام فوق \`y = 1580\` (\`bottomUiInset = 340\`) لأن أزرار التفاعل في يوتيوب شورتس وتيك توك بالعربية تكون **على اليسار**!
+## 2. Visual Storytelling Direction (\`${dir.toUpperCase()}\`)
+- **Forward Progression:** ${isRtl ? 'Right → Left (`fromX > toX`, `facing = -1` via `BRAND_THEME.visualFlow`)' : 'Left → Right (`fromX < toX`, `facing = 1` via `BRAND_THEME.visualFlow`)'}.
+- **Safe Zones:** Keep focal characters, hands & props inside the platform safe band and verify with \`fast-qa-stills.mjs --safezones\`.
 
-## 3. لماذا هذا الفيديو مختلف عن السابق؟
-- العوالم المعمارية البرمجية / الإضاءة / توزيع الشخصيات: ...
-
-## 4. توزيع اللقطات وأحجامها والانتقالات وأصواتها (\`Shot Grammar\` + الكتالوج الرسمي \`01–30\`)
-| المشهد | الزمن | الحجم (\`SHOT_PRESETS\`) | المزاج | الانتقال الخارج (\`01–30\` أو \`Hard Cut\`) + صوت الانتقال | الخلفية البرمجية والتمثيل الصامت (\`Micro-Acting\`) |
+## 3. Shot Breakdown & Official Transitions (\`01–30\` + Audible Transition SFX)
+| Scene | Time | Shot Size (\`SHOT_PRESETS\`) | Mood | Outgoing Transition + SFX | Staging & Acting |
 |---|---|---|---|---|---|
-| \`Scene01\` | \`0.00s – ${durationSec.toFixed(2)}s\` | \`wideEstablishing → mediumHero\` | \`${mood}\` | \`buildTransitionSfxCues\` (صوت انتقال حلال مسموع لكل انتقال) | دخول RTL يمين → يسار من Frame 0 (\`startSec < 0\`) مع خلفية \`Stage-Lock\` متفاعلة |
+| \`Scene01\` | \`0.00s – ${durationSec.toFixed(2)}s\` | \`wideEstablishing → mediumHero\` | \`${mood}\` | \`buildTransitionSfxCues\` | Frame-0 immediate entry (\`startSec < 0\`) on 100% code-built True 2.5D Stage-Lock |
 
-## 5. معمارية الخلفيات البرمجية (\`True 2.5D Stage-Lock — Zero Raster Images\`)
-- **\`background\` (\`0.32×\`):** السماء البعيدة، الغيوم، الأفق، والغروب عبر فتحات أقواس/نوافذ حقيقية (\`fillRule="evenodd"\`).
-- **\`midground\` (\`1.00×\`):** الجدران، الأقواس، الرفوف، الأرضيات، السجاد، الطاولات، الشخصيات والأدوات في **طبقة واحدة متفاعلة** بحيث لا تطفو أي قدم أو أداة أبداً عند التقريب أو التوسيط.
-- **\`foreground\` (\`1.55×\`):** أطراف أعمدة أو أقواس أمامية ناعمة خارج \`x ∈ [176, 904]\`.
+## 4. True 2.5D Stage-Lock Architecture (Zero Raster Images)
+- **\`background\` (\`0.32×\`):** Distant sky, horizon glow, or exterior silhouettes visible through \`fillRule="evenodd"\` openings.
+- **\`midground\` (\`1.00×\`):** Unified architectural walls, floors, furniture, props & characters locked on ONE plane so nothing drifts during zooms or pans.
+- **\`foreground\` (\`1.55×\`):** Optional soft framing edges outside the central safe band.
 
-## 6. فراغ الخاتمة (\`Outro Negative Space\`)
-- \`<SnappyStingOutro mode="luminous-float" anchorYPercent={34} />\` — حافظ على أعلى الكادر (\`y ≈ 24%..44%\`) هادئاً في آخر \`1.00s\`.
+## 5. Outro Negative Space
+- \`<SnappyStingOutro mode="${studioCfg.brand.outroMode}" anchorYPercent={${studioCfg.brand.outroAnchorYPercent}} />\` — keep upper negative space calm in the final \`1.00s\`.
 `,
   },
   {
@@ -169,12 +211,14 @@ const files = [
   },
   {
     path: path.join(projDir, 'config.ts'),
-    content: `import { STUDIO_DEFAULTS, createRmsLookup } from '../../shared';
+    content: `import { STUDIO_CONFIG, createRmsLookup } from '../../shared';
 import envelopeJson from './audioEnvelope.json';
 
-/** Canonical Sabeel v10.1 steady raised Arabic Thobe + 5-layer faceless head cue */
-export const V10_THOBE_STYLE = {
-  garmentMode: 'thobe' as const,
+/** Channel-aware character style defaults derived from \`remotion/studio.config.json\` */
+export const CHANNEL_CHARACTER_STYLE = {
+  garmentMode: STUDIO_CONFIG.contentProfile.defaultGarment,
+  headwear: STUDIO_CONFIG.contentProfile.defaultHeadwear,
+  thobePreset: STUDIO_CONFIG.contentProfile.defaultThobePreset,
   thobeHemLift: 34,
   steadyThobe: true,
   scarfWind: 0,
@@ -186,9 +230,9 @@ export const V10_THOBE_STYLE = {
 export const ${configSymbol} = {
   slug: '${slug}',
   titleAr: '${titleAr.replace(/'/g, "\\'")}',
-  width: STUDIO_DEFAULTS.width,
-  height: STUDIO_DEFAULTS.height,
-  fps: STUDIO_DEFAULTS.fps,
+  width: ${canvasWidth},
+  height: ${canvasHeight},
+  fps: ${fps},
   audioSrc: 'inputs/${slug}/sermon.wav',
   atmosphereBed: 'inputs/${slug}/sfx/halal-atmosphere-bed.wav',
   /** Official adopted standard: 100% code-built True 2.5D Stage-Lock SVG backdrops (zero raster plates!) */
@@ -200,7 +244,7 @@ export const ${configSymbol} = {
   },
   scenes: {
     s1Frames: ${totalFrames},
-    outroFrames: STUDIO_DEFAULTS.fastOutroFrames,
+    outroFrames: ${outroFrames},
   },
   totalDurationInFrames: ${totalFrames},
 } as const;
@@ -218,7 +262,7 @@ function uidClean(raw: string): string {
 
 /**
  * 100% Procedural Code-Built True 2.5D Stage-Lock Backdrops exclusive to \`${slug}\`.
- * Rules (v10.1 Official Adopted Standard):
+ * Rules:
  *  - ZERO raster background images (\`bgImage={undefined}\`).
  *  - \`*FarSky\` renders in \`background\` (0.32x parallax) behind true \`evenodd\` arch/window cutouts.
  *  - \`*Stage\` renders in \`midground\` (1.00x hero plane) BEFORE characters/props so feet, shelves & floors NEVER drift!
@@ -230,48 +274,48 @@ export const OpeningFarSky: React.FC = () => {
     <g pointerEvents="none">
       <defs>
         <linearGradient id={\`far-\${uid}\`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#140F0B" />
-          <stop offset="55%" stopColor="#2C1F16" />
-          <stop offset="100%" stopColor="#120D0A" />
+          <stop offset="0%" stopColor="${wallDark}" />
+          <stop offset="55%" stopColor="${wallMid}" />
+          <stop offset="100%" stopColor="${wallDark}" />
         </linearGradient>
       </defs>
-      <rect x={-220} y={-200} width={1520} height={2320} fill={\`url(#far-\${uid})\`} />
+      <rect x={-240} y={-220} width={${canvasWidth + 480}} height={${canvasHeight + 440}} fill={\`url(#far-\${uid})\`} />
     </g>
   );
 };
 
-export const OpeningHallStage: React.FC<{ floorY?: number }> = ({ floorY = 1545 }) => {
+export const OpeningHallStage: React.FC<{ floorY?: number }> = ({ floorY = ${groundYDefault} }) => {
   const uid = uidClean(useId());
   return (
     <g pointerEvents="none">
       <defs>
         <linearGradient id={\`wall-\${uid}\`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#181310" />
-          <stop offset="50%" stopColor="#2B1F16" />
-          <stop offset="100%" stopColor="#422E1F" />
+          <stop offset="0%" stopColor="${wallDark}" />
+          <stop offset="50%" stopColor="${wallMid}" />
+          <stop offset="100%" stopColor="${wallAccent}" stopOpacity={0.36} />
         </linearGradient>
         <linearGradient id={\`flr-\${uid}\`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#261C15" />
-          <stop offset="55%" stopColor="#16100C" />
-          <stop offset="100%" stopColor="#090705" />
+          <stop offset="0%" stopColor="${wallMid}" />
+          <stop offset="55%" stopColor="${wallDark}" />
+          <stop offset="100%" stopColor="#070606" />
         </linearGradient>
       </defs>
-      {/* Plaster wall with true \`evenodd\` pointed Islamic arch opening exposing 0.32x sky behind */}
+      {/* Plaster wall with true \`evenodd\` architectural opening exposing 0.32x sky behind */}
       <path
         fillRule="evenodd"
-        d={\`M -240 -200 H 1320 V \${floorY} H -240 Z M 290 \${floorY} L 290 660 Q 290 420 540 315 Q 790 420 790 660 L 790 \${floorY} Z\`}
+        d={\`M -240 -220 H ${canvasWidth + 240} V \${floorY} H -240 Z M ${archLeft} \${floorY} L ${archLeft} ${archSpringY} Q ${archLeft} ${Math.round((archSpringY + archTipY) / 2)} ${archMid} ${archTipY} Q ${archRight} ${Math.round((archSpringY + archTipY) / 2)} ${archRight} ${archSpringY} L ${archRight} \${floorY} Z\`}
         fill={\`url(#wall-\${uid})\`}
       />
       <path
-        d={\`M 290 \${floorY} L 290 660 Q 290 420 540 315 Q 790 420 790 660 L 790 \${floorY}\`}
+        d={\`M ${archLeft} \${floorY} L ${archLeft} ${archSpringY} Q ${archLeft} ${Math.round((archSpringY + archTipY) / 2)} ${archMid} ${archTipY} Q ${archRight} ${Math.round((archSpringY + archTipY) / 2)} ${archRight} ${archSpringY} L ${archRight} \${floorY}\`}
         fill="none"
-        stroke="#C49A74"
-        strokeWidth={3.5}
-        opacity={0.52}
+        stroke="${strokeAccent}"
+        strokeWidth={3.2}
+        opacity={0.48}
       />
-      {/* 1.0x Honed travertine stone floor locked strictly at \`floorY\` */}
-      <rect x={-240} y={floorY} width={1560} height={660} fill={\`url(#flr-\${uid})\`} />
-      <line x1={-240} y1={floorY} x2={1320} y2={floorY} stroke="#C49A74" strokeWidth={2.2} opacity={0.44} />
+      {/* 1.0x Stage floor locked strictly at \`floorY\` */}
+      <rect x={-240} y={floorY} width={${canvasWidth + 480}} height={${Math.max(480, canvasHeight - groundYDefault + 320)}} fill={\`url(#flr-\${uid})\`} />
+      <line x1={-240} y1={floorY} x2={${canvasWidth + 240}} y2={floorY} stroke="${strokeAccent}" strokeWidth={2.2} opacity={0.44} />
     </g>
   );
 };
@@ -287,13 +331,11 @@ function uidClean(raw: string): string {
 
 /**
  * Bespoke organic visual-parable SVG motifs exclusive to \`${slug}\`.
- * Rules (v10.1):
- *  - Always use React \`useId()\` for any SVG \`<defs>\` id (NEVER static \`id="foo"\`).
- *  - ZERO \`<text>\` elements, ZERO facial features, ZERO sci-fi HUD crosshairs/reticles.
+ * Always use React \`useId()\` for any SVG \`<defs>\` id (NEVER static \`id="foo"\`).
  */
 export const SubtleBottomGroundingFade: React.FC<{ floorY?: number; color?: string }> = ({
-  floorY = 1555,
-  color = '#090705',
+  floorY = ${groundYDefault + 10},
+  color = '${wallDark}',
 }) => {
   const id = \`sbg-\${uidClean(useId())}\`;
   return (
@@ -305,7 +347,7 @@ export const SubtleBottomGroundingFade: React.FC<{ floorY?: number; color?: stri
           <stop offset="100%" stopColor={color} stopOpacity={0.96} />
         </linearGradient>
       </defs>
-      <rect x={-200} y={floorY - 12} width={1480} height={1920 - floorY + 240} fill={\`url(#\${id})\`} />
+      <rect x={-200} y={floorY - 12} width={${canvasWidth + 400}} height={${canvasHeight} - floorY + 240} fill={\`url(#\${id})\`} />
     </g>
   );
 };
@@ -316,8 +358,8 @@ export const SubtleBottomGroundingFade: React.FC<{ floorY?: number; color?: stri
     content: `import React from 'react';
 import {
   ArchitecturalSkylightShaft,
+  BRAND_THEME,
   CinemaCameraShell,
-  STUDIO_DEFAULTS,
   SculptedSilhouette,
   V3_POSES,
   applyMicroActing,
@@ -325,15 +367,16 @@ import {
   computeWalkLocomotion,
   transitionBetweenShots,
 } from '../../../shared';
-import { V10_THOBE_STYLE, get${pascal}RmsAtTime } from '../config';
+import { CHANNEL_CHARACTER_STYLE, ${configSymbol}, get${pascal}RmsAtTime } from '../config';
 import { OpeningFarSky, OpeningHallStage } from '../components/SceneBackdrops';
 import { SubtleBottomGroundingFade } from '../components/StoryVisuals';
 
 /**
- * Opening Scene — 100% Pure Visual · 100% Code-Built True 2.5D Stage-Lock Architecture (ZERO Text · ZERO Faces)
- * Replace timing, poses, bespoke code backdrops & parable visuals after running \`prepare-v4-audio.mjs\`.
+ * Opening Scene — 100% Code-Built True 2.5D Stage-Lock Architecture
+ * Customize timing, poses, bespoke code backdrops & parable visuals after running \`prepare-v4-audio.mjs\`.
  */
 export const Scene01Opening: React.FC = () => {
+  const { width, height } = ${configSymbol};
   return (
     <CinemaCameraShell
       sceneIndex={1}
@@ -345,9 +388,8 @@ export const Scene01Opening: React.FC = () => {
       filmGrainOpacity={0.052}
       showLightShafts={false}
       renderScene={({ localSec, rms }) => {
-        // Reduced bottom safe inset: feet sit comfortably above y = 1580 (1920 - 340)
-        const groundY = 1545;
-        const heroScale = 2.05;
+        const groundY = ${groundYDefault};
+        const heroScale = ${heroScaleDefault};
 
         const shot = transitionBetweenShots({
           localSec,
@@ -357,14 +399,14 @@ export const Scene01Opening: React.FC = () => {
           endSec: 4.5,
         });
 
-        // Frame-0 immediate Arabic RTL forward entry (Right -> Left inside dual-UI safe band x ∈ [176, 904])
-        const rtl = STUDIO_DEFAULTS.rtlVisualFlow;
+        // Frame-0 immediate forward entry adapted to channel RTL / LTR direction
+        const flow = BRAND_THEME.visualFlow;
         const walk = computeWalkLocomotion({
           localSec,
           startSec: -0.35,
           endSec: 2.8,
-          fromX: rtl.entryX,
-          toX: rtl.centerX,
+          fromX: flow.entryX,
+          toX: flow.centerX,
           scale: heroScale,
           restPose: V3_POSES.handsBehindBackWalk,
         });
@@ -377,25 +419,23 @@ export const Scene01Opening: React.FC = () => {
           vignetteBoost: shot.vignetteBoost,
           contrastBoost: shot.contrastBoost,
           background: (
-            <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-              {/* 0.32x Distant sky visible through the open arch cutout */}
+            <svg width={width} height={height} viewBox={\`0 0 \${width} \${height}\`}>
               <OpeningFarSky />
             </svg>
           ),
           midground: (
-            <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-              {/* 1.00x Unified Architectural Walls & Floor locked directly to character feet */}
+            <svg width={width} height={height} viewBox={\`0 0 \${width} \${height}\`}>
               <OpeningHallStage floorY={groundY} />
               <ArchitecturalSkylightShaft
-                x={540}
+                x={Math.round(width / 2)}
                 floorY={groundY}
-                topWidth={210}
-                bottomWidth={520}
+                topWidth={Math.round(width * 0.2)}
+                bottomWidth={Math.round(width * 0.48)}
                 rms={rms}
                 timeSec={localSec}
               />
               <SculptedSilhouette
-                {...V10_THOBE_STYLE}
+                {...CHANNEL_CHARACTER_STYLE}
                 pose={heroPose}
                 viewAngle="threeQuarter"
                 facing={walk.facing}
@@ -403,10 +443,9 @@ export const Scene01Opening: React.FC = () => {
                 y={groundY - walk.bobOffsetPx}
                 groundY={groundY}
                 scale={heroScale}
-                thobePreset="ivory"
                 moodPreset="${mood}"
                 lightSide="top"
-                gazeBounceColor="#FFE6AA"
+                gazeBounceColor="${glowHex}"
                 gazeBounceIntensity={0.28 + rms * 0.14}
                 timeSec={localSec}
               />
@@ -428,6 +467,7 @@ import {
   BRAND_THEME,
   DuckedAtmosphereBed,
   FadedSfxTrack,
+  STUDIO_CONFIG,
   SnappyStingOutro,
   TopCornerSignature,
   buildTransitionSfxCues,
@@ -440,15 +480,13 @@ import { Scene01Opening } from './scenes/Scene01Opening';
 const HALAL = BRAND_THEME.assets.halalFoley;
 
 /**
- * Official Mandatory Audible Transition SFX List (100% Halal, Click-Free):
- * Add one entry per scene cut inside \`<TransitionSeries>\` (e.g. \`{ id: 't12', atFrame: starts.s2, transition: '27' }\`)
- * so every scene transition automatically gets its calibrated audible halal sound effect!
+ * Audible Click-Free Transition SFX List:
+ * Add one entry per scene cut inside \`<TransitionSeries>\` (e.g. \`{ id: 't12', atFrame: starts.s2, transition: '27' }\`).
  */
 const TRANSITION_SFX_SPECS: readonly TransitionSfxSpec[] = [];
 
 /**
- * 100% Instrument-Free Halal Story Micro-Foley (click-free raised-cosine fades via <FadedSfxTrack />)
- * Strictly NO musical instruments and NO \`ding.wav\`.
+ * Organic Story Micro-Foley (click-free raised-cosine fades via <FadedSfxTrack />)
  */
 const STORY_SFX_CUES: readonly StudioSfxCue[] = [
   {
@@ -480,8 +518,8 @@ export const ${mainSymbol}: React.FC = () => {
 
   return (
     <div
-      dir="rtl"
-      lang="ar"
+      dir="${dir}"
+      lang="${lang}"
       style={{
         width: '100%',
         height: '100%',
@@ -490,12 +528,12 @@ export const ${mainSymbol}: React.FC = () => {
         overflow: 'hidden',
       }}
     >
-      {/* 1. Primary Voiceover (EBU R128 mastered -14.5 LUFS — run \`node scripts/prepare-v4-audio.mjs\` to create sermon.wav) */}
+      {/* 1. Primary Voiceover (run \`node scripts/prepare-v4-audio.mjs\` to generate sermon.wav) */}
       <Sequence from={0} durationInFrames={audioDurationFrames}>
         <Audio src={staticFile(audioSrc)} volume={0.96} />
       </Sequence>
 
-      {/* 2. Voice-Ducked 100% Halal Atmospheric Bed (mono-safe sub-bass, zero phase cancellation) */}
+      {/* 2. Voice-Ducked Atmospheric Room Bed */}
       <DuckedAtmosphereBed
         src={atmosphereBed}
         durationInFrames={totalDurationInFrames}
@@ -504,20 +542,24 @@ export const ${mainSymbol}: React.FC = () => {
         duckStrength={0.42}
       />
 
-      {/* 3. Click-Free Beat-Synced Halal Foley + Mandatory Audible Transition SFX */}
+      {/* 3. Click-Free Story Foley + Audible Transition SFX */}
       <FadedSfxTrack cues={ALL_SFX_CUES} getRms={get${pascal}RmsAtTime} />
 
-      {/* 4. Scenes (prefer clean Hard Cuts + 2–5 single-mount official transitions '01'..'30' paired with TRANSITION_SFX_SPECS) */}
+      {/* 4. Scenes */}
       <Sequence from={starts.s1} durationInFrames={scenes.s1Frames}>
         <Scene01Opening />
       </Sequence>
 
-      {/* 5. Retention-Friendly v10 Luminous-Float Outro in Upper Negative Space */}
+      {/* 5. Channel-Aware Outro Sting (reads logo, colors & mode from studio.config.json) */}
       <Sequence from={starts.outro} durationInFrames={scenes.outroFrames}>
-        <SnappyStingOutro mode="luminous-float" anchorYPercent={34} soundVolume={0.3} />
+        <SnappyStingOutro
+          mode={STUDIO_CONFIG.brand.outroMode}
+          anchorYPercent={STUDIO_CONFIG.brand.outroAnchorYPercent}
+          soundVolume={0.3}
+        />
       </Sequence>
 
-      {/* 6. Calibrated Top-Right Channel Watermark (default top=188 clears Shorts/Reels/TikTok chrome) */}
+      {/* 6. Channel-Aware Top-Corner Watermark (reads logo, corner & opacity from studio.config.json) */}
       <TopCornerSignature outroStartFrame={starts.outro} />
     </div>
   );
@@ -527,7 +569,7 @@ export const ${mainSymbol}: React.FC = () => {
 ];
 
 if (dryRun) {
-  console.log(`[dry-run] Would scaffold Sabeel v10.0 project "${slug}":`);
+  console.log(`[dry-run] Would scaffold "${slug}" for channel "${studioCfg.channel.nameEn}":`);
   for (const f of files) console.log(`  + ${path.relative(REMOTION_ROOT, f.path)}`);
   if (!noRegister) console.log(`  ~ Register <Composition id="${slug}" /> in src/Root.tsx`);
   process.exit(0);
@@ -547,7 +589,7 @@ if (!noRegister) {
       `import { ${configSymbol} } from './projects/${slug}/config';\n` +
       `import { ${mainSymbol} } from './projects/${slug}/Main';\n`;
     rootSrc = rootSrc.replace(
-      "export const RemotionRoot: React.FC = () => {",
+      'export const RemotionRoot: React.FC = () => {',
       `${importSnippet}\nexport const RemotionRoot: React.FC = () => {`
     );
 
@@ -566,11 +608,9 @@ if (!noRegister) {
   }
 }
 
-const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const inboxSample = path.resolve(REMOTION_ROOT, '..', '00_inbox', '<file>.mp3');
-console.log(`\nSabeel v10.0 project "${slug}" ready!`);
+console.log(`\nProject "${slug}" ready for channel "${studioCfg.channel.name}" (${studioCfg.channel.nameEn})!`);
 console.log(`Next steps:`);
-console.log(`  1. node scripts/prepare-v4-audio.mjs "${inboxSample}" ${slug} --mood=${mood} --clean`);
+console.log(`  1. node scripts/prepare-v4-audio.mjs "../00_inbox/<file>.mp3" ${slug} --mood=${mood} --clean`);
 console.log(`  2. Edit src/projects/${slug}/storyboard.md & source.json`);
-console.log(`  3. ${npmBin} run lint:policy -- ${slug}`);
-console.log(`  4. ${npmBin} run typecheck`);
+console.log(`  3. npm run lint:policy -- ${slug}`);
+console.log(`  4. npm run typecheck`);

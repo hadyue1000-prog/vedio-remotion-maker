@@ -1,4 +1,33 @@
 export {
+  ACTIVE_CONTENT_PRESET,
+  ASPECT_RATIO_PRESETS,
+  CONTENT_TYPE_PRESETS,
+  DEFAULT_STUDIO_CONFIG,
+  STUDIO_CONFIG,
+  getVisualFlow,
+  hexToRgba,
+  resolveStudioConfig,
+} from './studioConfig';
+export type {
+  AspectRatioId,
+  AspectRatioSpec,
+  AudioPolicy,
+  CharacterStyleMode,
+  ContentTypeId,
+  ContentTypePreset,
+  OutroPresentationMode,
+  StudioBrandColors,
+  StudioChannelConfig,
+  StudioDirection,
+  StudioGarmentChoice,
+  StudioHeadwearChoice,
+  StudioMoodName,
+  StudioThobePaletteChoice,
+  VisualFlowAnchors,
+  VisualStyleMode,
+  WatermarkPosition,
+} from './studioConfig';
+export {
   BRAND_THEME,
   MOOD_LIGHTING_PRESETS,
   STUDIO_DEFAULTS,

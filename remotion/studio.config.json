@@ -1,0 +1,64 @@
+{
+  "$schema": "./studio.config.schema.json",
+  "schemaVersion": "1.0",
+  "channel": {
+    "name": "سبيل",
+    "nameEn": "Sabeel",
+    "slugPrefix": "sabeel",
+    "tagline": "محتوى قصصي وتأملي بصري",
+    "language": "ar",
+    "direction": "rtl",
+    "contentType": "islamic-reflections",
+    "contentTypeCustom": ""
+  },
+  "brand": {
+    "logoFile": "shared/sabeel-logo.png",
+    "showWatermark": true,
+    "watermarkPosition": "top-right",
+    "watermarkHeight": 60,
+    "watermarkOpacity": 0.78,
+    "showProgressBar": true,
+    "outroEnabled": true,
+    "outroMode": "luminous-float",
+    "outroAnchorYPercent": 34,
+    "colors": {
+      "primary": "#BA855E",
+      "accent": "#E6C9A8",
+      "glow": "#FFE49C",
+      "backgroundDark": "#14110F",
+      "surfaceDark": "#1F1A16",
+      "backgroundLight": "#F6F1EA"
+    }
+  },
+  "contentProfile": {
+    "defaultMood": "serenity",
+    "visualStyle": "pure-visual-2.5d",
+    "characterMode": "faceless-thobe",
+    "defaultGarment": "thobe",
+    "defaultHeadwear": "none",
+    "defaultThobePreset": "ivory",
+    "allowOnScreenText": false,
+    "allowFacialFeatures": false,
+    "audioPolicy": "halal-no-music",
+    "outroSound": "halal:logoSilkBloom"
+  },
+  "video": {
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "publishing": {
+    "defaultSpeaker": "",
+    "creditLabel": "المتحدث",
+    "descriptionFooter": "شارك المقطع مع من تحب له الخير، فالدالّ على الخير كفاعله.",
+    "hashtags": [
+      "#سبيل",
+      "#مواعظ",
+      "#رقائق",
+      "#تأملات",
+      "#محتوى_هادف",
+      "#شورتس"
+    ]
+  }
+}

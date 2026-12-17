@@ -1,11 +1,13 @@
-# Sabeel (سبيل) Pure Visual Expressive Cinema Constitution — v10.2 (30fps Native · Pure Code 2.5D Stage-Lock · Official Faceless Emotions · Zero Text · Faceless)
+# Expressive Cinema Studio Constitution — v10.4 (Multi-Channel · 30fps Native · Pure Code 2.5D Stage-Lock · Official Faceless Emotions · Offline Kinetic Callouts)
 
-Mandatory art direction for **ALL Remotion videos** in `d:\Sabeel Studio\remotion`:
+> **Multi-Channel Customization:** Always read [`remotion/studio.config.json`](../../remotion/studio.config.json) and [`.agent/rules/channel-profile.md`](channel-profile.md) first. Channel logo, colors, language (`rtl`/`ltr`), aspect ratio (`9:16`/`16:9`/`1:1`/`4:5`), garment style, text policy, and audio policy are driven dynamically by `STUDIO_CONFIG` (defaulting to Sabeel's strict Pure Visual Islamic Reflections profile).
+
+Mandatory art direction for **ALL Remotion videos** in `remotion/`:
 - **Canonical Engine:** Native `Remotion 4 + React/SVG 2.5D` (`sabeel-hukm-almusiqa` Veo hybrid run is an **archived experiment only** — do NOT build new videos on Veo).
 - **100% Code-Built Procedural Architectural Backdrops (ZERO Raster Images):** Do NOT use raster background images (`bg-01..03.jpg` / `bgImage`). Build every scene's architectural & atmospheric world in procedural matte-gouache SVG code (`components/SceneBackdrops.tsx`) using **True 2.5D Stage-Lock Architecture** so floors, walls, arches, shelves, and props couple seamlessly to camera zoom/pan/centering with ZERO floating gaps!
 - **100% Faceless / Aniconic:** ZERO human faces or facial features in characters or backdrops.
 - **Official Offline Expressive Arabic Callout Text (`<KineticCalloutBanner />` — v10.3):** Bold RTL spring-popped pill stickers rendered via HTML `<div>` with local offline system Arabic font (`Noto Naskh Arabic` — ZERO internet font fetches), strictly inside Dual-UI safe zones (`x ∈ [184, 896]`, `top >= 235px`), exiting cleanly before `SnappyStingOutro`. Legacy pre-v10 `<HookTitleBanner />`, `<KineticKeywordOverlay />`, `<WatermarkTypography />`, `watermarkText`, and SVG `<text>` remain strictly forbidden.
-- **100% Offline Render & Zero Post-Export Operations:** Prepare EVERY asset, QA check, and `publish.md` BEFORE launching `export-sabeel.mjs` so the user can turn OFF internet during final rendering. `export-sabeel.mjs` logs live real-time frame counts (`Frame X / TOTAL`, never percentages) and exits immediately once the Arabic `.mp4` is written.
+- **100% Offline Render & Auto-Resume Checkpoints (`v10.4`):** Prepare EVERY asset, QA check, and `publish.md` BEFORE launching `export-sabeel.mjs` so the user can turn OFF internet during final rendering. `export-sabeel.mjs` saves atomic 180-frame checkpoints on Android (`--chunk-size=180`), supports detached offline mode (`--detach` / `--status`), logs live real-time frame counts (`Frame X / TOTAL`, never percentages), posts local offline `agy-notify` alerts, and exits immediately once the Arabic `.mp4` is written.
 
 ---
 
@@ -77,10 +79,16 @@ Mandatory art direction for **ALL Remotion videos** in `d:\Sabeel Studio\remotio
 ---
 
 ## 6. Canonical v10.0 30fps Automated Pipeline
-1. Scaffold Isolated Project (`storyboard.md`, `source.json`, `config.ts`, `Main.tsx`, `Scene01Opening.tsx`, registered in `Root.tsx`):
-   ```powershell
-   Set-Location "d:\Sabeel Studio\remotion"
-   npm.cmd run new -- <slug> --title="<ar-title>" --speaker="<speaker-name>" --mood=serenity
+1. Configure Your Channel (once, or whenever switching channels/brands):
+   ```bash
+   cd remotion
+   npm run setup:ui   # Visual browser wizard (drag-and-drop logo + live preview)
+   # OR: npm run setup
+   ```
+2. Scaffold Isolated Project (`storyboard.md`, `source.json`, `config.ts`, `Main.tsx`, `Scene01Opening.tsx`, registered in `Root.tsx`):
+   ```bash
+   cd remotion
+   npm run new -- <slug> --title="<title>" --speaker="<speaker-name>" --mood=serenity
    ```
 2. Adaptive Audio Prep (`30fps` + `--clean` voice polish + mono-safe click-free `--mood` bed + `suggestedSceneCuts`):
    ```powershell

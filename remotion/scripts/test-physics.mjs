@@ -40,6 +40,12 @@ if (isAndroid) {
   fs.cpSync(path.join(REMOTION_ROOT, 'src', 'shared'), path.join(tmpDir, 'src', 'shared'), {
     recursive: true,
   });
+  for (const cfgFile of ['studio.config.json', 'studio.config.example.json']) {
+    const srcCfg = path.join(REMOTION_ROOT, cfgFile);
+    if (fs.existsSync(srcCfg)) {
+      fs.copyFileSync(srcCfg, path.join(tmpDir, cfgFile));
+    }
+  }
   const engineDir = getAndroidEngineDir();
   if (engineDir) {
     fs.symlinkSync(path.join(engineDir, 'node_modules'), path.join(tmpDir, 'node_modules'), 'dir');
@@ -69,6 +75,15 @@ const entrySource = `
     computeStartleRecoil,
     computeWalkLocomotion,
   } from './src/shared/MotionPhysics.ts';
+  export {
+    ACTIVE_CONTENT_PRESET,
+    ASPECT_RATIO_PRESETS,
+    CONTENT_TYPE_PRESETS,
+    STUDIO_CONFIG,
+    getVisualFlow,
+    hexToRgba,
+    resolveStudioConfig,
+  } from './src/shared/studioConfig.ts';
   export { BRAND_THEME, STUDIO_DEFAULTS, VISUAL_STYLE_TOKENS } from './src/shared/brandTheme.ts';
   export { computeMushafPageTurnX } from './src/shared/LivingArtisanProps.tsx';
   export {
@@ -126,6 +141,8 @@ await esbuild.build({
 
 const mod = await import(pathToFileURL(bundlePath).href);
 const audioPrep = await import('./prepare-v4-audio.mjs');
+const configLib = await import('./studio-config-lib.mjs');
+const setupUi = await import('./setup-ui.mjs');
 
 process.on('exit', () => {
   try {
@@ -749,4 +766,69 @@ test('Official adopted v10.2 Faceless Character Emotion Engine: 11 emotions, cro
     !/<(?:circle|ellipse|path|line)\b[^>]*\b(?:id|className|data-part)=["'][^"']*(?:eyebrow|pupil|nostril|mouth|lips|\beye[sLR]?\b)[^"']*["']/i.test(emoCode),
     'Forbidden facial-feature markup found in CharacterEmotionAura.tsx'
   );
+});
+test('Flexible Multi-Channel Studio Config: all 8 content presets, RTL/LTR visual flow, hexToRgba & setup-ui security', async () => {
+  const expectedTypes = [
+    'islamic-reflections',
+    'storytelling-drama',
+    'self-development',
+    'business-finance',
+    'tech-science',
+    'history-documentary',
+    'education-tips',
+    'custom',
+  ];
+  assert.deepEqual(Object.keys(mod.CONTENT_TYPE_PRESETS), expectedTypes);
+
+  for (const typeId of expectedTypes) {
+    const resolved = mod.resolveStudioConfig({
+      channel: { name: 'Test', nameEn: 'TestEn', contentType: typeId, direction: 'ltr', language: 'en' },
+      video: { aspectRatio: '16:9' },
+    });
+    assert.equal(resolved.channel.contentType, typeId);
+    assert.equal(resolved.channel.direction, 'ltr');
+    assert.equal(resolved.brand.watermarkPosition, 'top-left');
+    assert.equal(resolved.video.width, 1920);
+    assert.equal(resolved.video.height, 1080);
+    assert.ok(resolved.brand.colors.primary.startsWith('#'));
+  }
+
+  // Visual flow adapts cleanly for RTL vs LTR and 1080 vs 1920 canvas width
+  const rtl1080 = mod.getVisualFlow('rtl', 1080);
+  const ltr1080 = mod.getVisualFlow('ltr', 1080);
+  const ltr1920 = mod.getVisualFlow('ltr', 1920);
+  assert.equal(rtl1080.forwardFacing, -1);
+  assert.ok(rtl1080.entryX > rtl1080.destinationX);
+  assert.equal(ltr1080.forwardFacing, 1);
+  assert.ok(ltr1080.entryX < ltr1080.destinationX);
+  assert.equal(ltr1920.centerX, 960);
+
+  // hexToRgba handles 6-digit, 3-digit, and fallback gracefully
+  assert.equal(mod.hexToRgba('#BA855E', 0.5), 'rgba(186, 133, 94, 0.5)');
+  assert.equal(mod.hexToRgba('#FFF', 0.25), 'rgba(255, 255, 255, 0.25)');
+  assert.equal(mod.hexToRgba('invalid', 1), 'rgba(186, 133, 94, 1)');
+
+  // Verify Node config lib resolves identically & rejects disallowed logo extensions
+  assert.equal(configLib.loadStudioConfig(REMOTION_ROOT).channel.nameEn, mod.STUDIO_CONFIG.channel.nameEn);
+  assert.throws(() => configLib.saveUploadedLogoBuffer(REMOTION_ROOT, 'evil.exe', Buffer.from('abc')));
+
+  // Verify Setup UI HTTP server responds cleanly & blocks directory traversal on /api/logo
+  const srv = setupUi.createSetupServer(REMOTION_ROOT, path.resolve(REMOTION_ROOT, '..'));
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = srv.address();
+    const stateRes = await fetch(`http://127.0.0.1:${port}/api/state`);
+    assert.equal(stateRes.status, 200);
+    const stateJson = await stateRes.json();
+    assert.equal(Object.keys(stateJson.presets).length, 8);
+    assert.ok(stateJson.config.brand.logoFile);
+
+    const logoOk = await fetch(`http://127.0.0.1:${port}/api/logo`);
+    assert.equal(logoOk.status, 200);
+
+    const traversal = await fetch(`http://127.0.0.1:${port}/api/logo?file=../../package.json`);
+    assert.equal(traversal.status, 404);
+  } finally {
+    await new Promise((resolve) => srv.close(resolve));
+  }
 });

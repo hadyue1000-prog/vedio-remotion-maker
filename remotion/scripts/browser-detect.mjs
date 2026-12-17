@@ -80,7 +80,7 @@ function getSystemBrowserCandidates() {
 }
 
 export function getBrowserCandidates() {
-  const envPath = process.env.SABEEL_CHROME_PATH?.trim();
+  const envPath = (process.env.STUDIO_CHROME_PATH || process.env.SABEEL_CHROME_PATH)?.trim();
   return [
     ...(envPath ? [envPath] : []),
     ...(isAndroidRuntime() ? getAndroidBrowserCandidates() : []),
@@ -165,6 +165,7 @@ export function createIsolatedPublicDir(remotionRoot, slug, options = {}) {
       }
     };
 
+    linkDir(path.join(fullPublic, 'brand'), path.join(tmpDir, 'brand'));
     linkDir(path.join(fullPublic, 'shared'), path.join(tmpDir, 'shared'));
     linkDir(path.join(fullPublic, 'sfx'), path.join(tmpDir, 'sfx'));
     linkDir(path.join(fullPublic, 'fonts'), path.join(tmpDir, 'fonts'));

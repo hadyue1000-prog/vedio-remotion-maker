@@ -7,6 +7,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { BRAND_THEME } from './brandTheme';
+import { hexToRgba } from './studioConfig';
 
 export interface CameraRigProps {
   children: React.ReactNode;
@@ -56,8 +57,12 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const baseBg = isDark
     ? BRAND_THEME.colors.backgroundDark
     : BRAND_THEME.colors.backgroundLight;
-  const gridStroke = isDark ? 'rgba(186, 133, 94, 0.14)' : 'rgba(186, 133, 94, 0.18)';
-  const accentStroke = isDark ? 'rgba(230, 201, 168, 0.16)' : 'rgba(186, 133, 94, 0.22)';
+  const gridStroke = isDark
+    ? hexToRgba(BRAND_THEME.colors.primary, 0.14)
+    : hexToRgba(BRAND_THEME.colors.primary, 0.18);
+  const accentStroke = isDark
+    ? hexToRgba(BRAND_THEME.colors.accentGold, 0.16)
+    : hexToRgba(BRAND_THEME.colors.primary, 0.22);
 
   return (
     <AbsoluteFill

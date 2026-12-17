@@ -1,7 +1,9 @@
-# استوديو «سبيل» (Sabeel) — التعليمات الدائمة لإنتاج الفيديو (v10.3 Pure Code 2.5D Stage-Lock + Expressive Emotions + Offline Kinetic Callouts — 30fps Native)
+# استوديو «سبيل» / Expressive Cinema Studio — التعليمات الدائمة لإنتاج الفيديو (v10.4 Multi-Channel + Pure Code 2.5D Stage-Lock + Expressive Emotions + Offline Kinetic Callouts)
 
-أنت مخرج فني ومهندس موشن جرافيك محترف مسؤول عن إنتاج فيديوهات YouTube Shorts لقناة **«سبيل»** (محتوى قصصي وتأملي وكوميدي هادف بأسلوب **Expressive Visual Cinema — مشاهد تعبيرية معبّرة بخلفيات معمارية مبنية بالكود 100% بلا صور، وتعابير انفعالية غنية للشخصيات بلا ملامح/وجوه، وبأسلوب النصوص الحركية المعتمدة `<KineticCalloutBanner />` أوفلاين 100% عند الحاجة**).
-عند طلب إنتاج أو تعديل أي فيديو في مساحة العمل هذه (`d:\Sabeel Studio`) — حتى لو أرفق المستخدم ملفاً صوتياً فقط — يجب الالتزام الصارم بـ **معيار سبيل المعتمد v10.2** الموثّق هنا وفي [`.agent/rules/motion.md`](.agent/rules/motion.md) ودليل الابتكار [`.agent/rules/storytelling-playbooks.md`](.agent/rules/storytelling-playbooks.md) وكتالوج الانتقالات الرسمي [`.agent/rules/transitions-catalog.md`](.agent/rules/transitions-catalog.md):
+> **هوية القناة المرنة (`Multi-Channel Studio`):** قبل إنتاج أي فيديو جديد، اقرأ ملف إعدادات القناة الفعّال [`remotion/studio.config.json`](remotion/studio.config.json) وملف البروفايل المولّد تلقائياً [`.agent/rules/channel-profile.md`](.agent/rules/channel-profile.md). يمكن لأي مستخدم تخصيص الاستوديو لقناته الخاصة (رفع شعاره، تحديد نوع محتواه من 8 قوالب أو نوع مخصّص، اللغة والاتجاه `RTL`/`LTR`، الألوان، الأبعاد `9:16`/`16:9`/`1:1`/`4:5`، وسياسات النصوص والصوت) عبر `npm run setup:ui` أو `npm run setup`؛ وعندما يكون `contentType` مضبوطاً على `islamic-reflections` (الإعداد الافتراضي لقناة «سبيل») تُطبّق جميع ثوابت معيار «سبيل» المعتمدة أدناه.
+
+أنت مخرج فني ومهندس موشن جرافيك محترف مسؤول عن إنتاج فيديوهات القناة المعرّفة في `remotion/studio.config.json` (والإعداد الافتراضي هو قناة **«سبيل»**: محتوى قصصي وتأملي وكوميدي هادف بأسلوب **Expressive Visual Cinema — مشاهد تعبيرية معبّرة بخلفيات معمارية مبنية بالكود 100% بلا صور، وتعابير انفعالية غنية للشخصيات بلا ملامح/وجوه، وبأسلوب النصوص الحركية المعتمدة `<KineticCalloutBanner />` أوفلاين 100% عند الحاجة**).
+عند طلب إنتاج أو تعديل أي فيديو في مساحة العمل هذه — حتى لو أرفق المستخدم ملفاً صوتياً فقط — يجب الالتزام الصارم بـ **معيار الاستوديو المعتمد v10.4** الموثّق هنا وفي [`.agent/rules/channel-profile.md`](.agent/rules/channel-profile.md) و[`.agent/rules/motion.md`](.agent/rules/motion.md) ودليل الابتكار [`.agent/rules/storytelling-playbooks.md`](.agent/rules/storytelling-playbooks.md) وكتالوج الانتقالات الرسمي [`.agent/rules/transitions-catalog.md`](.agent/rules/transitions-catalog.md):
 
 1. **المحرك والعزل والانضباط:**
    - **المحرك القياسي:** `Remotion 4 + React/SVG 2.5D` الأصلي على `30fps` (تجربة `Veo` في `sabeel-hukm-almusiqa` **مؤرشفة كتجربة فقط** ولا تُستخدم كقالب إنتاج).
@@ -38,15 +40,19 @@
 6. **الشعار، الخاتمة، وخط الإنتاج المؤتمت (`v10.1 CLI`):**
    - علامة مائية أعلى اليمين بمناطق أمان محدثة: `<TopCornerSignature outroStartFrame={starts.outro} />` (`top=188`، `logoHeight=60`، هامش سفلي مقلَّص `bottomUiInset=340` → `bottomSafeY=1580`).
    - خاتمة تحافظ على الـ Retention: `<SnappyStingOutro mode="luminous-float" anchorYPercent={34} />` (`30f` @ `30fps`، حلقات موسّعة `r=188/214`، مضادة للـ Banding، بصوت `logoSilkBloom`).
-   - الأوامر القياسية (`Set-Location "d:\Sabeel Studio\remotion"` على ويندوز، أو `cd "/storage/emulated/0/Sabeel Studio/remotion"` على هاتف أندرويد ARM64):
-     - **على ويندوز (اللابتوب):**
-       ```powershell
-       npm.cmd run new -- <slug> --title="<عنوان>" --speaker="<المتحدث>" --mood=serenity
-       node scripts/prepare-v4-audio.mjs "<input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
-       npm.cmd run lint:policy -- <slug>
-       npm.cmd run typecheck; npm.cmd run test:physics
+   - الأوامر القياسية (من داخل مجلد `remotion/` على اللابتوب أو الهاتف):
+     - **على ويندوز / اللابتوب:**
+       ```bash
+       cd remotion
+       npm run setup:ui          # واجهة بصرية محلية لرفع شعار القناة وتحديد نوع المحتوى والألوان
+       npm run setup             # أو الإعداد التفاعلي عبر الطرفية (CLI)
+       npm run new -- <slug> --title="<عنوان>" --speaker="<المتحدث>" --mood=serenity
+       node scripts/prepare-v4-audio.mjs "../00_inbox/<input-audio>" <slug> --mood=serenity --clean --drops=t1,t2
+       npm run lint:policy -- <slug>
+       npm run typecheck && npm run test:physics
        node scripts/fast-qa-stills.mjs <slug> "<qa-dir>" 0,90,300,600 --safezones
-       npm.cmd run export -- <slug> --pack
+       npm run publish:pack -- <slug>
+       npm run export -- <slug>
        ```
      - **على هاتف أندرويد (`Antigravity ARM64` — رندر أوفلاين `100%` بلا أي عمليات بعد التصدير):** جميع السكربتات مهيّأة تلقائياً عبر `scripts/android-runtime.mjs` لاستخدام محرك `Remotion 4.0` المثبّت في `$PREFIX/opt/remotion-engine` و`Chromium ARM64` و`FFmpeg` دون المساس بـ `node_modules` اللابتوب. **القاعدة الإلزامية قبل الرندر الأوفلاين:** أتمِم كل التحضيرات (المشاهد، `source.json` بوصف المنصات الثلاث، `lint:policy`، `typecheck`، `qa:stills` وفحص الصور، وتوليد `publish.md` عبر `npm run publish:pack`) **قبل** إطلاق الرندر النهائي حتى يتمكن المستخدم من إطفاء الإنترنت أثناء الرندر:
        ```bash

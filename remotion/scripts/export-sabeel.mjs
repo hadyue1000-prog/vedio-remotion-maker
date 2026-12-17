@@ -44,10 +44,12 @@ import {
   detectBrowser,
 } from './browser-detect.mjs';
 import { generatePublishSheet, resolveProjectOutputLayout } from './publish-pack.mjs';
+import { loadStudioConfig } from './studio-config-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REMOTION_ROOT = path.resolve(__dirname, '..');
+const studioCfg = loadStudioConfig(REMOTION_ROOT);
 
 bootstrapAndroidRuntime();
 const { renderMedia, selectComposition } = loadStudioPackage('@remotion/renderer', REMOTION_ROOT);
@@ -353,6 +355,9 @@ const entry = useFullRoot
 const { browserExecutable, chromeMode } = detectBrowser();
 let serveUrl = null;
 let exportSucceeded = false;
+let expectedWidth = studioCfg.video.width || 1080;
+let expectedHeight = studioCfg.video.height || 1920;
+let expectedFps = studioCfg.video.fps || 30;
 
 const rangeTag = explicitFrameRange ? `${slug}__${explicitFrameRange[0]}_${explicitFrameRange[1]}` : slug;
 const resumeDir = path.join(resumeRoot, rangeTag);
@@ -376,6 +381,12 @@ try {
     chromiumOptions,
     port: exportBasePort,
   });
+  expectedWidth = composition.width;
+  expectedHeight = composition.height;
+  expectedFps = composition.fps;
+  expectedWidth = composition.width;
+  expectedHeight = composition.height;
+  expectedFps = composition.fps;
 
   const frameRange = explicitFrameRange
     ? [
@@ -714,12 +725,12 @@ const sizeMb = (fs.statSync(finalMp4).size / (1024 * 1024)).toFixed(2);
 const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
 
 notifyAndroidLocal({
-  title: '✅ اكتمل تصدير سبيل (أوفلاين)',
+  title: `✅ اكتمل تصدير ${studioCfg.channel.name} (أوفلاين)`,
   message: `${layout.titleAr} (${sizeMb} MB · ${elapsedSec}s)`,
   tag: notifyTag,
 });
 
-console.log(`\n=== Sabeel Studio v10.4 Export Complete (100% Offline) ===`);
+console.log(`\n=== ${studioCfg.channel.nameEn} Studio v10.4 Export Complete (100% Offline) ===`);
 console.log(`Output     : ${finalMp4} (${sizeMb} MB)`);
 console.log(`Total Time : ${elapsedSec}s`);
 
@@ -764,8 +775,8 @@ if (runPostAudit) {
   );
 
   const checks = {
-    okRes: vStream.width === 1080 && vStream.height === 1920,
-    okFps: vStream.r_frame_rate === '30/1',
+    okRes: vStream.width === expectedWidth && vStream.height === expectedHeight,
+    okFps: vStream.r_frame_rate === `${expectedFps}/1`,
     okPix: vStream.pix_fmt === 'yuv420p',
     okRange: vStream.color_range === 'tv',
     okSpace: vStream.color_space === 'bt709',
