@@ -1,7 +1,15 @@
-import React from 'react';
-import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import React, { useEffect } from 'react';
+import {
+  continueRender,
+  delayRender,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { BRAND_THEME, STUDIO_DEFAULTS } from './brandTheme';
 import { STUDIO_CONFIG, hexToRgba } from './studioConfig';
+
+const PRELOADED_WATERMARK_URLS = new Set<string>();
 
 export interface TopCornerSignatureProps {
   outroStartFrame: number;
@@ -40,6 +48,32 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
+
+  // Preload watermark logo once via native Image.onload (eliminates Chromium 158 Android
+  // headless img.decode() deadlocks when 2 parallel render workers run simultaneously!).
+  useEffect(() => {
+    if (!enabled || !logoSrc || PRELOADED_WATERMARK_URLS.has(logoSrc) || typeof window === 'undefined') {
+      return;
+    }
+    const handle = delayRender(`Preload watermark logo ${logoSrc}`);
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      PRELOADED_WATERMARK_URLS.add(logoSrc);
+      continueRender(handle);
+    };
+    const img = new window.Image();
+    const fallbackTimer = window.setTimeout(finish, 2500);
+    img.onload = finish;
+    img.onerror = finish;
+    img.src = logoSrc;
+    if (img.complete && img.naturalWidth > 0) finish();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      finish();
+    };
+  }, [enabled, logoSrc]);
 
   if (!enabled) return null;
 
@@ -91,9 +125,11 @@ export const TopCornerSignature: React.FC<TopCornerSignatureProps> = ({
     >
       {/* Clean channel emblem watermark */}
       <div style={{ position: 'relative', overflow: 'visible', padding: 6 }}>
-        <Img
+        <img
           src={logoSrc}
           alt=""
+          loading="eager"
+          decoding="sync"
           style={{
             height: logoHeight,
             width: 'auto',

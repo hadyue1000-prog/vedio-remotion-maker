@@ -20,6 +20,7 @@ import {
   bootstrapAndroidRuntime,
   bundleStudioProject,
   getStudioChromiumOptions,
+  isAndroidRuntime,
   loadStudioPackage,
 } from './android-runtime.mjs';
 import {
@@ -153,6 +154,23 @@ try {
     publicDir: staged.publicDir,
   });
 
+  const basePort = 34000 + Math.floor(Math.random() * 6000);
+  const isAndroid = isAndroidRuntime();
+
+  // On Android Chromium (--no-zygote), sharing the same puppeteerInstance between
+  // selectComposition() and subsequent renderStill() calls can wedge <Img>.decode().
+  // Run selectComposition() in its own short-lived browser on Android, then open a clean browser for stills!
+  const composition = isAndroid
+    ? await selectComposition({
+        serveUrl,
+        id: compId,
+        browserExecutable,
+        chromeMode,
+        chromiumOptions,
+        port: basePort,
+      })
+    : null;
+
   const browser = await openBrowser('chrome', {
     browserExecutable,
     chromeMode,
@@ -160,27 +178,26 @@ try {
   });
 
   try {
-    // Use distinct ephemeral ports per call so Chromium never reuses a stale keep-alive
-    // TCP socket from selectComposition() when renderStill() opens its next local server!
-    const basePort = 34000 + Math.floor(Math.random() * 6000);
-    const composition = await selectComposition({
-      serveUrl,
-      id: compId,
-      puppeteerInstance: browser,
-      port: basePort,
-    });
+    const resolvedComp =
+      composition ??
+      (await selectComposition({
+        serveUrl,
+        id: compId,
+        puppeteerInstance: browser,
+        port: basePort,
+      }));
 
     console.log(
-      `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? `ON:${uiDir}` : 'off'}, total=${composition.durationInFrames}f @ ${composition.fps}fps)...`
+      `[Fast QA v10.0] Exporting ${frames.length} stills (scale=${scale}, safezones=${emitSafeZones ? `ON:${uiDir}` : 'off'}, total=${resolvedComp.durationInFrames}f @ ${resolvedComp.fps}fps)...`
     );
 
     for (let idx = 0; idx < frames.length; idx++) {
       const frame = frames[idx];
-      const clamped = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(frame)));
+      const clamped = Math.min(resolvedComp.durationInFrames - 1, Math.max(0, Math.round(frame)));
       const baseName = `f${String(clamped).padStart(4, '0')}`;
       const file = path.join(outDir, `${baseName}.jpg`);
       await renderStill({
-        composition,
+        composition: resolvedComp,
         serveUrl,
         output: file,
         frame: clamped,
@@ -193,7 +210,7 @@ try {
       });
       if (emitSafeZones) {
         const szFile = path.join(outDir, `${baseName}-safezones.jpg`);
-        renderSafeZoneOverlay(file, szFile, composition.width, composition.height, scale, uiDir);
+        renderSafeZoneOverlay(file, szFile, resolvedComp.width, resolvedComp.height, scale, uiDir);
         console.log(`  + ${baseName}.jpg  (+ ${baseName}-safezones.jpg [${uiDir}])`);
       } else {
         console.log(`  + ${baseName}.jpg`);

@@ -67,9 +67,31 @@ import { SabeelArbaaMahabisMain } from './projects/sabeel-arbaa-mahabis/Main';
 import { SABEEL_ABU_AZIZA_CONFIG } from './projects/sabeel-abu-aziza/config';
 import { SabeelAbuAzizaMain } from './projects/sabeel-abu-aziza/Main';
 
+import { SABEEL_HADITHUHU_FIS_SAMA_CONFIG } from './projects/sabeel-hadithuhu-fis-sama/config';
+import { SabeelHadithuhuFisSamaMain } from './projects/sabeel-hadithuhu-fis-sama/Main';
+
+import { SABEEL_WADIYAYN_DHAHAB_CONFIG } from './projects/sabeel-wadiyayn-dhahab/config';
+import { SabeelWadiyaynDhahabMain } from './projects/sabeel-wadiyayn-dhahab/Main';
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id={SABEEL_WADIYAYN_DHAHAB_CONFIG.slug}
+        component={SabeelWadiyaynDhahabMain}
+        durationInFrames={SABEEL_WADIYAYN_DHAHAB_CONFIG.totalDurationInFrames}
+        fps={SABEEL_WADIYAYN_DHAHAB_CONFIG.fps}
+        width={SABEEL_WADIYAYN_DHAHAB_CONFIG.width}
+        height={SABEEL_WADIYAYN_DHAHAB_CONFIG.height}
+      />
+      <Composition
+        id={SABEEL_HADITHUHU_FIS_SAMA_CONFIG.slug}
+        component={SabeelHadithuhuFisSamaMain}
+        durationInFrames={SABEEL_HADITHUHU_FIS_SAMA_CONFIG.totalDurationInFrames}
+        fps={SABEEL_HADITHUHU_FIS_SAMA_CONFIG.fps}
+        width={SABEEL_HADITHUHU_FIS_SAMA_CONFIG.width}
+        height={SABEEL_HADITHUHU_FIS_SAMA_CONFIG.height}
+      />
       <Composition
         id={SABEEL_ABU_AZIZA_CONFIG.slug}
         component={SabeelAbuAzizaMain}

@@ -61,6 +61,8 @@ if (process.argv[2] === '--android-chunk') {
   const cfg = JSON.parse(process.argv[3]);
   const chunkTotal = cfg.frameRange[1] - cfg.frameRange[0] + 1;
   let lastReported = -1;
+  let lastEncoded = -1;
+  let lastStage = '';
   const partOut = `${cfg.outputLocation}.part.mp4`;
   try {
     if (fs.existsSync(partOut)) fs.rmSync(partOut, { force: true });
@@ -85,8 +87,10 @@ if (process.argv[2] === '--android-chunk') {
     chromiumOptions,
     ...(cfg.port ? { port: cfg.port } : {}),
     timeoutInMilliseconds: 120000,
-    onProgress: ({ renderedFrames }) => {
+    onProgress: ({ renderedFrames, encodedFrames, stitchStage }) => {
       const done = Math.min(chunkTotal, Math.max(0, Math.floor(renderedFrames || 0)));
+      const enc = Math.min(chunkTotal, Math.max(0, Math.floor(encodedFrames || 0)));
+      const stage = stitchStage || '';
       if (done > lastReported) {
         lastReported = done;
         if (typeof process.send === 'function') {
@@ -100,6 +104,18 @@ if (process.argv[2] === '--android-chunk') {
         } else {
           console.log(`  [Worker ${cfg.workerId}] Frame ${done} / ${chunkTotal}`);
         }
+      } else if (enc > lastEncoded || (stage && stage !== lastStage)) {
+        lastEncoded = enc;
+        lastStage = stage;
+        if (typeof process.send === 'function') {
+          process.send({
+            type: 'heartbeat',
+            workerId: cfg.workerId,
+            segIndex: cfg.segIndex,
+            encodedFrames: enc,
+            stitchStage: stage,
+          });
+        }
       }
     },
   });
@@ -109,7 +125,34 @@ if (process.argv[2] === '--android-chunk') {
   process.exit(0);
 }
 
+const activeWorkerPids = new Set();
+
+function killWorkerProcessGroup(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    // Negative PID kills the entire detached process group (worker Node + Chromium + GPU + renderer children)
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // Already exited
+    }
+  }
+}
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    for (const pid of activeWorkerPids) killWorkerProcessGroup(pid);
+    process.exit(130);
+  });
+}
+
 function spawnAndroidChunkWorker(workerCfg, onFrameUpdate) {
+  const coldBootTimeoutMs = 90_000;
+  const stallTimeoutMs = 60_000;
+  const encodeTimeoutMs = 90_000;
+
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
@@ -117,18 +160,71 @@ function spawnAndroidChunkWorker(workerCfg, onFrameUpdate) {
       {
         stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
         env: process.env,
+        detached: true,
       }
     );
+    if (child.pid) activeWorkerPids.add(child.pid);
+
+    let settled = false;
+    let hasFirstFrame = false;
+    let inEncodePhase = false;
+    let lastActivityMs = Date.now();
+
+    const finish = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(watchdog);
+      if (child.pid) activeWorkerPids.delete(child.pid);
+      fn(val);
+    };
+
+    const watchdog = setInterval(() => {
+      if (settled) return;
+      const idleMs = Date.now() - lastActivityMs;
+      const limitMs = inEncodePhase
+        ? encodeTimeoutMs
+        : hasFirstFrame
+          ? stallTimeoutMs
+          : coldBootTimeoutMs;
+      if (idleMs >= limitMs) {
+        const idleSec = Math.round(idleMs / 1000);
+        console.warn(
+          `  [Watchdog] Worker ${workerCfg.workerId} (seg ${workerCfg.segIndex}) stalled for ${idleSec}s — killing process group & retrying...`
+        );
+        killWorkerProcessGroup(child.pid);
+        finish(
+          reject,
+          new Error(
+            `Watchdog killed stalled Android worker ${workerCfg.workerId} (seg ${workerCfg.segIndex}) after ${idleSec}s without progress`
+          )
+        );
+      }
+    }, 5_000);
+    if (typeof watchdog.unref === 'function') watchdog.unref();
+
     child.on('message', (msg) => {
-      if (msg && msg.type === 'frame' && onFrameUpdate) {
-        onFrameUpdate(msg.workerId, msg.segIndex, msg.renderedFrames, msg.chunkTotal);
+      if (!msg) return;
+      if (msg.type === 'frame') {
+        hasFirstFrame = true;
+        lastActivityMs = Date.now();
+        if (onFrameUpdate) {
+          onFrameUpdate(msg.workerId, msg.segIndex, msg.renderedFrames, msg.chunkTotal);
+        }
+      } else if (msg.type === 'heartbeat') {
+        inEncodePhase = true;
+        lastActivityMs = Date.now();
       }
     });
-    child.on('error', reject);
+    child.on('error', (err) => {
+      killWorkerProcessGroup(child.pid);
+      finish(reject, err);
+    });
     child.on('exit', (code) => {
-      if (code === 0) resolve();
+      killWorkerProcessGroup(child.pid);
+      if (code === 0) finish(resolve);
       else
-        reject(
+        finish(
+          reject,
           new Error(
             `Android chunk worker ${workerCfg.workerId} (seg ${workerCfg.segIndex}) exited with code ${code}`
           )
@@ -384,9 +480,6 @@ try {
   expectedWidth = composition.width;
   expectedHeight = composition.height;
   expectedFps = composition.fps;
-  expectedWidth = composition.width;
-  expectedHeight = composition.height;
-  expectedFps = composition.fps;
 
   const frameRange = explicitFrameRange
     ? [
@@ -497,26 +590,47 @@ try {
         activeWorkerDone[workerId] = 0;
         activeWorkerTotal[workerId] = seg.count;
 
-        await spawnAndroidChunkWorker(
-          {
-            workerId,
-            segIndex: seg.index,
-            composition,
-            serveUrl,
-            crf: skipNormalize ? finalCrf : 12,
-            usePngFrames,
-            outputLocation: segPath,
-            frameRange: [seg.start, seg.end],
-            browserExecutable,
-            chromeMode,
-            port: exportBasePort + 10 + workerId * 10 + (seg.index % 9),
-          },
-          (wid, _segIdx, done, total) => {
-            activeWorkerDone[wid] = done;
-            activeWorkerTotal[wid] = total;
-            reportCombinedProgress();
+        const maxAttempts = 3;
+        let segDone = false;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          activeWorkerDone[workerId] = 0;
+          try {
+            await spawnAndroidChunkWorker(
+              {
+                workerId,
+                segIndex: seg.index,
+                composition,
+                serveUrl,
+                crf: skipNormalize ? finalCrf : 12,
+                usePngFrames,
+                outputLocation: segPath,
+                frameRange: [seg.start, seg.end],
+                browserExecutable,
+                chromeMode,
+                port: exportBasePort + 10 + workerId * 20 + ((seg.index * 3 + attempt) % 19),
+              },
+              (wid, _segIdx, done, total) => {
+                activeWorkerDone[wid] = done;
+                activeWorkerTotal[wid] = total;
+                reportCombinedProgress();
+              }
+            );
+            segDone = true;
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < maxAttempts) {
+              console.warn(
+                `  [Retry] Worker ${workerId} seg ${seg.index} failed on attempt ${attempt}/${maxAttempts}; retrying cleanly in 2s...`
+              );
+              await new Promise((r) => setTimeout(r, 2000));
+            }
           }
-        );
+        }
+        if (!segDone) {
+          throw lastErr;
+        }
 
         // Segment atomically committed on disk!
         savedFrames += seg.count;
@@ -538,34 +652,40 @@ try {
     const audioPartPath = path.join(resumeDir, 'full_audio.part.aac');
     const needAudio = !(canResume && fs.existsSync(audioPath) && fs.statSync(audioPath).size > 16_000);
 
+    // Extract audio FIRST (~4-6s) so peak concurrency stays at 2 Chromium browsers (never 3!) on Android RAM
+    if (needAudio) {
+      await renderMedia({
+        composition,
+        serveUrl,
+        codec: 'aac',
+        outputLocation: audioPartPath,
+        frameRange,
+        browserExecutable,
+        chromeMode,
+        chromiumOptions,
+        port: exportBasePort + 80,
+        timeoutInMilliseconds: 120000,
+      })
+        .then(() => {
+          if (fs.existsSync(audioPartPath) && fs.statSync(audioPartPath).size > 0) {
+            fs.renameSync(audioPartPath, audioPath);
+          }
+        })
+        .catch(() => {});
+    }
+
     const promises = [];
     const activeWorkers = Math.min(concurrency, Math.max(1, pendingSegments.length));
     if (pendingSegments.length > 0) {
       for (let w = 0; w < activeWorkers; w++) {
-        promises.push(runWorkerLoop(w));
+        // Stagger worker Chromium launches by 2.5s to prevent simultaneous Android GPU/decoder contention at Frame 0
+        promises.push(
+          (async () => {
+            if (w > 0) await new Promise((r) => setTimeout(r, w * 2500));
+            await runWorkerLoop(w);
+          })()
+        );
       }
-    }
-    if (needAudio) {
-      promises.push(
-        renderMedia({
-          composition,
-          serveUrl,
-          codec: 'aac',
-          outputLocation: audioPartPath,
-          frameRange,
-          browserExecutable,
-          chromeMode,
-          chromiumOptions,
-          port: exportBasePort + 80,
-          timeoutInMilliseconds: 120000,
-        })
-          .then(() => {
-            if (fs.existsSync(audioPartPath) && fs.statSync(audioPartPath).size > 0) {
-              fs.renameSync(audioPartPath, audioPath);
-            }
-          })
-          .catch(() => {})
-      );
     }
 
     await Promise.all(promises);

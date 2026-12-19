@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   AbsoluteFill,
   Audio,
   Easing,
-  Img,
   Sequence,
+  continueRender,
+  delayRender,
   interpolate,
   spring,
   useCurrentFrame,
@@ -14,6 +15,8 @@ import { BRAND_THEME } from './brandTheme';
 import { CameraRig } from './CameraRig';
 import { ParticleField } from './ParticleField';
 import { STUDIO_CONFIG, hexToRgba } from './studioConfig';
+
+const PRELOADED_OUTRO_URLS = new Set<string>();
 
 export interface SnappyStingOutroProps {
   /** Optional scale multiplier for the central channel emblem (default `1`) */
@@ -78,6 +81,42 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+
+  // Preload outro logo + grain tile once via native Image.onload (avoids Chromium 158 Android
+  // headless img.decode() deadlocks when parallel workers render concurrently).
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return;
+    const urls = [logoSrc, BRAND_THEME.assets.filmGrainPath].filter(
+      (u): u is string => Boolean(u) && !PRELOADED_OUTRO_URLS.has(u)
+    );
+    if (urls.length === 0) return;
+    const handle = delayRender('Preload outro logo & grain');
+    let remaining = urls.length;
+    let settled = false;
+    const finishAll = () => {
+      if (settled) return;
+      settled = true;
+      for (const u of urls) PRELOADED_OUTRO_URLS.add(u);
+      continueRender(handle);
+    };
+    const fallbackTimer = window.setTimeout(finishAll, 2500);
+    for (const u of urls) {
+      const img = new window.Image();
+      const onOne = () => {
+        PRELOADED_OUTRO_URLS.add(u);
+        remaining -= 1;
+        if (remaining <= 0) finishAll();
+      };
+      img.onload = onOne;
+      img.onerror = onOne;
+      img.src = u;
+      if (img.complete && img.naturalWidth > 0) onOne();
+    }
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      finishAll();
+    };
+  }, [enabled, logoSrc]);
 
   if (!enabled) return null;
 
@@ -244,9 +283,11 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
             padding: 36,
           }}
         >
-          <Img
+          <img
             src={logoSrc}
             alt=""
+            loading="eager"
+            decoding="sync"
             style={{
               width: 222,
               maxHeight: 222,
@@ -288,26 +329,19 @@ export const SnappyStingOutro: React.FC<SnappyStingOutroProps> = ({
     </div>
   );
 
-  // Subtle grain dither preload & tile to prevent 8-bit gradient banding
+  // Subtle grain dither tile (preloaded above via native Image.onload!) to prevent 8-bit gradient banding
   const ditherOverlay = (
-    <>
-      <Img
-        src={BRAND_THEME.assets.filmGrainPath}
-        alt=""
-        style={{ position: 'absolute', width: 2, height: 2, opacity: 0.001, pointerEvents: 'none' }}
-      />
-      <AbsoluteFill
-        style={{
-          pointerEvents: 'none',
-          opacity: 0.045,
-          mixBlendMode: 'overlay',
-          backgroundImage: `url(${BRAND_THEME.assets.filmGrainPath})`,
-          backgroundRepeat: 'repeat',
-          backgroundSize: '256px 256px',
-          backgroundPosition: `${grainX}px ${grainY}px`,
-        }}
-      />
-    </>
+    <AbsoluteFill
+      style={{
+        pointerEvents: 'none',
+        opacity: 0.045,
+        mixBlendMode: 'overlay',
+        backgroundImage: `url(${BRAND_THEME.assets.filmGrainPath})`,
+        backgroundRepeat: 'repeat',
+        backgroundSize: '256px 256px',
+        backgroundPosition: `${grainX}px ${grainY}px`,
+      }}
+    />
   );
 
   const audioNode =
